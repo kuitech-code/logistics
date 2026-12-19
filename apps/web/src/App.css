@@ -742,28 +742,270 @@
 }
 
 .cargoSection {
-  display: grid;
-  grid-template-columns: 1fr 0.65fr;
-  align-items: end;
-  gap: 80px;
   padding-block: 54px 70px;
   border-top: 1px solid var(--line);
 }
 
-.cargoSection .eyebrow {
+.cargoSectionIntro {
+  display: grid;
+  grid-template-columns: 1fr 0.65fr;
+  align-items: end;
+  gap: 80px;
+}
+
+.cargoSectionIntro .eyebrow {
   margin-bottom: 15px;
 }
 
-.cargoSection h2 {
+.cargoSectionIntro h2 {
   max-width: 620px;
   font-size: clamp(29px, 3.3vw, 40px);
 }
 
-.cargoSection > p {
+.cargoSectionIntro > p {
   margin: 0 0 2px;
   color: var(--muted);
   font-size: 12px;
   line-height: 1.85;
+}
+
+.cargoPreviewPanel {
+  margin-top: 34px;
+  padding: 27px;
+  border: 1px solid var(--line);
+  background: #fff;
+  box-shadow: 0 14px 35px rgb(34 59 43 / 5%);
+}
+
+.cargoPreviewHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.cargoPreviewKicker {
+  margin: 0 0 8px;
+  color: #788875;
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 0.14em;
+}
+
+.cargoPreviewHeader h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+
+.cargoDemoBadge {
+  padding: 8px 10px;
+  border-radius: 20px;
+  background: #f0f3e8;
+  color: #60734c;
+  font-size: 7px;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+  white-space: nowrap;
+}
+
+.cargoSearchForm {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 13px;
+  margin-top: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #e8ece4;
+}
+
+.cargoSearchForm label {
+  display: grid;
+  gap: 8px;
+  color: #64736a;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.cargoSearchForm select,
+.cargoWeightInput input {
+  width: 100%;
+  min-width: 0;
+  height: 43px;
+  padding: 0 11px;
+  border: 1px solid #dce3d8;
+  border-radius: 3px;
+  background: #fbfcf9;
+  color: #293f34;
+  font: inherit;
+  font-size: 12px;
+}
+
+.cargoSearchForm select:focus-visible,
+.cargoWeightInput input:focus-visible {
+  outline: 3px solid #a9bf85;
+  outline-offset: 2px;
+}
+
+.cargoWeightInput {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.cargoWeightInput input {
+  padding-right: 35px;
+}
+
+.cargoWeightInput > span {
+  position: absolute;
+  right: 12px;
+  color: #88948b;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.cargoSearchButton {
+  min-height: 43px;
+  gap: 12px;
+  padding-inline: 14px;
+  white-space: nowrap;
+}
+
+.cargoSearchButton span {
+  font-size: 14px;
+}
+
+.cargoResultsHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 15px;
+  margin: 22px 0 13px;
+}
+
+.cargoResultsHeader h4 {
+  margin: 0;
+  color: #34483c;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cargoResultsHeader > span {
+  color: #8a968e;
+  font-size: 9px;
+}
+
+.cargoResults {
+  display: grid;
+  gap: 10px;
+}
+
+.cargoTripCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 17px 18px;
+  border: 1px solid #e5eae1;
+  background: #fdfefb;
+}
+
+.cargoTripVehicle {
+  margin: 0 0 13px;
+  color: #839087;
+  font-size: 9px;
+}
+
+.cargoTripStops {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cargoTripStop {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #384b3f;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.cargoTripConnector {
+  width: 23px;
+  border-top: 1px dashed #91a584;
+}
+
+.cargoTripDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #79945f;
+}
+
+.cargoTripStop:last-child .cargoTripDot {
+  background: #315d4a;
+}
+
+.cargoTripAction {
+  min-width: 125px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+.cargoTripAction > span {
+  color: #879389;
+  font-size: 8px;
+}
+
+.cargoTripAction strong {
+  color: #354a3c;
+  font-size: 12px;
+}
+
+.cargoRequestButton {
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #35654a;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.cargoRequestButton:hover {
+  color: #628b43;
+}
+
+.cargoRequestButton:focus-visible {
+  border-radius: 2px;
+  outline: 3px solid #a9bf85;
+  outline-offset: 3px;
+}
+
+.cargoEmptyState,
+.cargoDemoNotice {
+  margin: 0;
+  padding: 14px 15px;
+  background: #f5f7f0;
+  color: #657369;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.cargoDemoNotice {
+  margin-top: 13px;
+  border-left: 3px solid #8da969;
+  background: #f1f5e9;
+  color: #4a604b;
 }
 
 .previewSection {
@@ -957,6 +1199,18 @@ a:focus-visible {
   .splitSection {
     gap: 55px;
   }
+
+  .cargoSectionIntro {
+    gap: 45px;
+  }
+
+  .cargoSearchForm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cargoSearchButton {
+    width: 100%;
+  }
 }
 
 @media (max-width: 620px) {
@@ -1115,9 +1369,57 @@ a:focus-visible {
     padding-inline: 3px;
   }
 
-  .cargoSection {
+  .cargoSectionIntro {
     grid-template-columns: 1fr;
     gap: 18px;
+  }
+
+  .cargoPreviewPanel {
+    margin-top: 25px;
+    padding: 21px 17px;
+  }
+
+  .cargoSearchForm {
+    grid-template-columns: 1fr;
+  }
+
+  .cargoSearchButton {
+    width: 100%;
+  }
+
+  .cargoTripCard {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 17px;
+  }
+
+  .cargoTripAction {
+    width: 100%;
+    min-width: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .cargoTripAction > span {
+    margin-right: auto;
+  }
+
+  .cargoTripAction strong {
+    margin-right: 8px;
+  }
+
+  .cargoRequestButton {
+    margin-top: 0;
+  }
+
+  .cargoResultsHeader {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .cargoSection {
     padding-block: 41px 48px;
   }
 

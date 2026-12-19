@@ -1,4 +1,5 @@
 import "./App.css";
+import { CargoOwnerPreview } from "./CargoOwnerPreview";
 
 const steps = [
   {
@@ -237,18 +238,21 @@ export default function App() {
           id="cargo-owners"
           aria-labelledby="cargo-title"
         >
-          <div>
-            <p className="eyebrow">
-              For people and businesses with goods to move
+          <div className="cargoSectionIntro">
+            <div>
+              <p className="eyebrow">
+                For people and businesses with goods to move
+              </p>
+              <h2 id="cargo-title">
+                A clearer way to find the right ride for your cargo.
+              </h2>
+            </div>
+            <p>
+              Explore an example route search and booking request. Sample trips
+              are for demonstration only; they are not live listings.
             </p>
-            <h2 id="cargo-title">
-              A clearer way to find the right ride for your cargo.
-            </h2>
           </div>
-          <p>
-            Search by route and timing, compare suitable transport options, and
-            keep booking and delivery details together as the trip progresses.
-          </p>
+          <CargoOwnerPreview />
         </section>
 
         <section className="previewSection pageWidth" id="preview">
@@ -263,8 +267,8 @@ export default function App() {
               This partner preview shares the product direction. The backend
               foundation now includes account, transporter, vehicle, trip,
               capacity, and booking request/quote workflows. Public trip
-              listings, the booking experience, and payments are not available
-              yet.
+              listings, real booking requests, and payments are not available
+              yet. The cargo-owner search above uses sample data only.
             </p>
             <div className="previewStatus">
               <span className="statusDot" />

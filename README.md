@@ -40,6 +40,9 @@ Booking creation temporarily holds route capacity; accepting a quote confirms
 the hold. Payments are not yet integrated. Authenticated requests use a bearer
 access token; the refresh token is issued as an HTTP-only cookie.
 
+The cargo-owner search on the partner-preview page is interactive but uses
+sample data only; it does not send requests to the API.
+
 Booking endpoints:
 
 - `POST /api/v1/trips/:tripId/bookings` creates a request and temporary
