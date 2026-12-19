@@ -10,6 +10,7 @@ import {
 } from "../auth/auth.middleware.js";
 import { hasOrganizationRole } from "../organizations/organization.access.js";
 import { calculatePeakSegmentLoad } from "../trips/capacity.service.js";
+import { canOperateTrip } from "../trips/trip.access.js";
 
 export const bookingRouter = Router();
 
@@ -46,6 +47,9 @@ type BookingContext = {
   status: string;
   organization_id: string | null;
   transporter_user_id: string;
+  vehicle_id: string;
+  driver_id: string | null;
+  trip_status: string;
 };
 
 function respondError(
@@ -91,7 +95,8 @@ async function findBookingContext(
 ): Promise<BookingContext | undefined> {
   const result = await client.query(
     `SELECT b.id, b.trip_id, b.customer_id, b.status,
-            t.organization_id, t.transporter_user_id
+            t.organization_id, t.transporter_user_id, t.vehicle_id,
+            t.driver_id, t.status AS trip_status
        FROM bookings b
        JOIN trips t ON t.id = b.trip_id
       WHERE b.id = $1
@@ -115,6 +120,93 @@ async function isTripTransporter(
     );
   }
   return trip.transporter_user_id === userId;
+}
+
+type BookingFulfilmentTransition = {
+  fromStatus: "CONFIRMED" | "COLLECTED" | "DELIVERED";
+  toStatus: "COLLECTED" | "DELIVERED" | "COMPLETED";
+  actor: "OPERATOR" | "CUSTOMER";
+  timestampColumn: "collected_at" | "delivered_at" | "completed_at";
+};
+
+async function transitionBookingFulfilment(
+  request: Request,
+  response: Response,
+  next: import("express").NextFunction,
+  transition: BookingFulfilmentTransition,
+): Promise<void> {
+  const bookingId = getUuidParam(request, "bookingId", response);
+  if (!bookingId) return;
+
+  const client = await database.connect();
+  try {
+    await client.query("BEGIN");
+    const bookingSummary = await client.query(
+      `SELECT trip_id FROM bookings WHERE id = $1`,
+      [bookingId],
+    );
+    const tripId = bookingSummary.rows[0]?.trip_id as string | undefined;
+    if (!tripId) {
+      await client.query("ROLLBACK");
+      respondError(response, 404, "BOOKING_NOT_FOUND", "Booking not found");
+      return;
+    }
+
+    const trip = await findTripForUpdate(client, tripId);
+    const booking = await findBookingContext(client, bookingId);
+    if (!trip || !booking) {
+      await client.query("ROLLBACK");
+      respondError(response, 404, "BOOKING_NOT_FOUND", "Booking not found");
+      return;
+    }
+
+    const isAllowedActor =
+      transition.actor === "CUSTOMER"
+        ? booking.customer_id === request.auth!.userId
+        : await canOperateTrip(client, booking, request.auth!.userId);
+    if (!isAllowedActor) {
+      await client.query("ROLLBACK");
+      respondError(response, 404, "BOOKING_NOT_FOUND", "Booking not found");
+      return;
+    }
+    if (transition.actor === "OPERATOR" && trip.status !== "IN_PROGRESS") {
+      await client.query("ROLLBACK");
+      respondError(
+        response,
+        409,
+        "TRIP_NOT_IN_PROGRESS",
+        "Cargo handover updates require an in-progress trip",
+      );
+      return;
+    }
+    if (booking.status !== transition.fromStatus) {
+      await client.query("ROLLBACK");
+      respondError(
+        response,
+        409,
+        "BOOKING_STATUS_CONFLICT",
+        `Booking must be ${transition.fromStatus.toLowerCase()} to transition to ${transition.toStatus.toLowerCase()}`,
+      );
+      return;
+    }
+
+    const result = await client.query(
+      `UPDATE bookings
+          SET status = $2, ${transition.timestampColumn} = now(),
+              updated_at = now()
+        WHERE id = $1
+      RETURNING id, trip_id, customer_id, status, collected_at,
+                delivered_at, completed_at`,
+      [booking.id, transition.toStatus],
+    );
+    await client.query("COMMIT");
+    response.status(200).json({ data: result.rows[0] });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    next(error);
+  } finally {
+    client.release();
+  }
 }
 
 async function expireBookingHold(
@@ -217,6 +309,7 @@ async function listBookings(
 ) {
   return database.query(
     `SELECT b.id, b.trip_id, b.customer_id, b.status, b.created_at,
+            b.collected_at, b.delivered_at, b.completed_at,
             b.pickup_instructions, b.delivery_instructions,
             t.origin_text, t.destination_text, t.departure_at,
             pickup.name AS pickup_stop, delivery.name AS delivery_stop,
@@ -769,6 +862,43 @@ bookingRouter.post(
     } finally {
       client.release();
     }
+  },
+);
+
+bookingRouter.post(
+  "/bookings/:bookingId/collect",
+  async (request, response, next) => {
+    await transitionBookingFulfilment(request, response, next, {
+      fromStatus: "CONFIRMED",
+      toStatus: "COLLECTED",
+      actor: "OPERATOR",
+      timestampColumn: "collected_at",
+    });
+  },
+);
+
+bookingRouter.post(
+  "/bookings/:bookingId/deliver",
+  async (request, response, next) => {
+    await transitionBookingFulfilment(request, response, next, {
+      fromStatus: "COLLECTED",
+      toStatus: "DELIVERED",
+      actor: "OPERATOR",
+      timestampColumn: "delivered_at",
+    });
+  },
+);
+
+bookingRouter.post(
+  "/bookings/:bookingId/confirm-delivery",
+  requireRoles("CUSTOMER"),
+  async (request, response, next) => {
+    await transitionBookingFulfilment(request, response, next, {
+      fromStatus: "DELIVERED",
+      toStatus: "COMPLETED",
+      actor: "CUSTOMER",
+      timestampColumn: "completed_at",
+    });
   },
 );
 

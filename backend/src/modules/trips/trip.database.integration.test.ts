@@ -449,6 +449,40 @@ describe.skipIf(!integrationEnabled)("PostGIS trip API integration", () => {
     expect(acceptResponse.status).toBe(200);
     expect(acceptResponse.body.data.booking.status).toBe("CONFIRMED");
 
+    const startTrip = await request(app)
+      .post(`/api/v1/trips/${current.tripId}/start`)
+      .set("Authorization", `Bearer ${current.ownerToken}`);
+    expect(startTrip.status).toBe(200);
+
+    const unauthorizedCollection = await request(app)
+      .post(`/api/v1/bookings/${bookingId}/collect`)
+      .set("Authorization", `Bearer ${current.customerToken}`);
+    expect(unauthorizedCollection.status).toBe(404);
+
+    const collected = await request(app)
+      .post(`/api/v1/bookings/${bookingId}/collect`)
+      .set("Authorization", `Bearer ${current.driverToken}`);
+    expect(collected.status).toBe(200);
+    expect(collected.body.data.status).toBe("COLLECTED");
+
+    const delivered = await request(app)
+      .post(`/api/v1/bookings/${bookingId}/deliver`)
+      .set("Authorization", `Bearer ${current.driverToken}`);
+    expect(delivered.status).toBe(200);
+    expect(delivered.body.data.status).toBe("DELIVERED");
+
+    const confirmedDelivery = await request(app)
+      .post(`/api/v1/bookings/${bookingId}/confirm-delivery`)
+      .set("Authorization", `Bearer ${current.customerToken}`);
+    expect(confirmedDelivery.status).toBe(200);
+    expect(confirmedDelivery.body.data.status).toBe("COMPLETED");
+
+    const completeTrip = await request(app)
+      .post(`/api/v1/trips/${current.tripId}/complete`)
+      .set("Authorization", `Bearer ${current.ownerToken}`);
+    expect(completeTrip.status).toBe(200);
+    expect(completeTrip.body.data.status).toBe("COMPLETED");
+
     const persistedState = await database.query(
       `SELECT b.status AS booking_status,
               cr.status AS reservation_status,
@@ -460,10 +494,53 @@ describe.skipIf(!integrationEnabled)("PostGIS trip API integration", () => {
       [bookingId],
     );
     expect(persistedState.rows[0]).toEqual({
-      booking_status: "CONFIRMED",
+      booking_status: "COMPLETED",
       reservation_status: "CONFIRMED",
       quote_status: "ACCEPTED",
     });
+  });
+
+  it("blocks trip completion until every confirmed booking is delivered", async () => {
+    const current = getFixture();
+    const [origin, , destination] = getThreeStops();
+    const bookingResponse = await request(app)
+      .post(`/api/v1/trips/${current.tripId}/bookings`)
+      .set("Authorization", `Bearer ${current.customerToken}`)
+      .send({
+        pickupStopId: origin,
+        deliveryStopId: destination,
+        cargoCategoryCode: "FURNITURE",
+        description: "Desk",
+        weightKg: 700,
+      });
+    expect(bookingResponse.status).toBe(201);
+    const bookingId = bookingResponse.body.data.id as string;
+    const quoteResponse = await request(app)
+      .post(`/api/v1/bookings/${bookingId}/quotes`)
+      .set("Authorization", `Bearer ${current.ownerToken}`)
+      .send({ amountMinor: 45_000 });
+    expect(quoteResponse.status).toBe(201);
+    const acceptResponse = await request(app)
+      .post(`/api/v1/bookings/${bookingId}/accept-quote`)
+      .set("Authorization", `Bearer ${current.customerToken}`)
+      .send({ quoteId: quoteResponse.body.data.id });
+    expect(acceptResponse.status).toBe(200);
+
+    const startTrip = await request(app)
+      .post(`/api/v1/trips/${current.tripId}/start`)
+      .set("Authorization", `Bearer ${current.driverToken}`);
+    expect(startTrip.status).toBe(200);
+    const completion = await request(app)
+      .post(`/api/v1/trips/${current.tripId}/complete`)
+      .set("Authorization", `Bearer ${current.ownerToken}`);
+
+    expect(completion.status).toBe(409);
+    expect(completion.body.error.code).toBe("TRIP_DELIVERY_PENDING");
+    const trip = await database.query(
+      `SELECT status FROM trips WHERE id = $1`,
+      [current.tripId],
+    );
+    expect(trip.rows[0].status).toBe("IN_PROGRESS");
   });
 
   it("cancels a booking and releases its pending capacity hold", async () => {

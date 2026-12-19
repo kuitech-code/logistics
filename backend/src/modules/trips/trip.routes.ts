@@ -1,10 +1,12 @@
 import { Router } from "express";
+import type { PoolClient } from "pg";
 import { z } from "zod";
 
 import { database } from "../../config/database.js";
 import { environment } from "../../config/environment.js";
 import { requireAuthentication } from "../auth/auth.middleware.js";
 import { hasOrganizationRole } from "../organizations/organization.access.js";
+import { canOperateTrip } from "./trip.access.js";
 import { calculatePeakSegmentLoad } from "./capacity.service.js";
 
 export const tripRouter = Router();
@@ -662,6 +664,33 @@ tripRouter.post(
   },
 );
 
+async function expireOpenTripBookings(
+  client: PoolClient,
+  tripId: string,
+): Promise<void> {
+  await client.query(
+    `UPDATE capacity_reservations
+        SET status = 'EXPIRED'
+      WHERE trip_id = $1 AND status = 'PENDING'`,
+    [tripId],
+  );
+  await client.query(
+    `UPDATE bookings
+        SET status = 'EXPIRED', updated_at = now()
+      WHERE trip_id = $1 AND status IN ('PENDING', 'QUOTED')`,
+    [tripId],
+  );
+  await client.query(
+    `UPDATE quotes
+        SET status = 'EXPIRED'
+      WHERE status = 'PENDING'
+        AND booking_id IN (
+          SELECT id FROM bookings WHERE trip_id = $1
+        )`,
+    [tripId],
+  );
+}
+
 async function transitionTripStatus(
   request: import("express").Request,
   response: import("express").Response,
@@ -697,48 +726,7 @@ async function transitionTripStatus(
       return;
     }
 
-    const isOrganizationTransporter =
-      trip.organization_id !== null &&
-      (await hasOrganizationRole(
-        trip.organization_id,
-        request.auth!.userId,
-        ["TRANSPORT_COMPANY_OWNER", "DISPATCHER"],
-        client,
-      ));
-    const isIndividualTransporter =
-      trip.organization_id === null &&
-      trip.transporter_user_id === request.auth!.userId;
-    const assignedDriverResult = trip.driver_id
-      ? await client.query(
-          `SELECT 1
-             FROM drivers d
-             JOIN driver_assignments da
-               ON da.driver_id = d.id
-              AND da.vehicle_id = $2
-              AND da.ended_at IS NULL
-             LEFT JOIN organization_members om
-               ON om.user_id = d.user_id
-              AND om.organization_id = $3
-              AND om.status = 'ACTIVE'
-            WHERE d.id = $1
-              AND d.user_id = $4
-              AND ($3::uuid IS NULL OR om.user_id IS NOT NULL)
-            LIMIT 1`,
-          [
-            trip.driver_id,
-            trip.vehicle_id,
-            trip.organization_id,
-            request.auth!.userId,
-          ],
-        )
-      : { rowCount: 0 };
-    const isAssignedDriver = (assignedDriverResult.rowCount ?? 0) > 0;
-
-    if (
-      !isOrganizationTransporter &&
-      !isIndividualTransporter &&
-      !isAssignedDriver
-    ) {
+    if (!(await canOperateTrip(client, trip, request.auth!.userId))) {
       await client.query("ROLLBACK");
       response.status(404).json({
         error: {
@@ -758,6 +746,35 @@ async function transitionTripStatus(
         },
       });
       return;
+    }
+
+    if (toStatus === "IN_PROGRESS") {
+      await expireOpenTripBookings(client, trip.id);
+    }
+
+    if (toStatus === "COMPLETED") {
+      await expireOpenTripBookings(client, trip.id);
+      const outstandingBookings = await client.query(
+        `SELECT 1
+           FROM bookings
+          WHERE trip_id = $1
+            AND status NOT IN (
+              'DELIVERED', 'COMPLETED', 'CANCELLED', 'REJECTED', 'EXPIRED'
+            )
+          LIMIT 1`,
+        [trip.id],
+      );
+      if (outstandingBookings.rowCount !== 0) {
+        await client.query("COMMIT");
+        response.status(409).json({
+          error: {
+            code: "TRIP_DELIVERY_PENDING",
+            message:
+              "Complete delivery of all confirmed bookings before completing the trip",
+          },
+        });
+        return;
+      }
     }
 
     const updatedTrip = await client.query(

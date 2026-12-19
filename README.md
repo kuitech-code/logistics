@@ -39,7 +39,9 @@ recorded in trip status history. Cargo owners can create booking requests with
 cargo details, view their bookings, and accept transporter quotes. Transporters
 can review organization booking requests, issue quotes, and cancel bookings.
 Booking creation temporarily holds route capacity; accepting a quote confirms
-the hold. Payments are not yet integrated. Authenticated requests use a bearer
+the hold. Drivers can record pickup and delivery, and customers can confirm
+receipt. Trips cannot be completed while confirmed cargo is still awaiting
+delivery. Payments are not yet integrated. Authenticated requests use a bearer
 access token; the refresh token is issued as an HTTP-only cookie.
 
 The cargo-owner search on the partner-preview page is interactive but uses
@@ -56,6 +58,10 @@ Booking and trip lifecycle endpoints:
   transporter.
 - `POST /api/v1/bookings/:bookingId/accept-quote` accepts a quote and confirms
   the capacity hold.
+- `POST /api/v1/bookings/:bookingId/collect` records cargo pickup.
+- `POST /api/v1/bookings/:bookingId/deliver` records cargo delivery.
+- `POST /api/v1/bookings/:bookingId/confirm-delivery` confirms receipt as the
+  cargo owner.
 - `DELETE /api/v1/bookings/:bookingId` cancels a request and releases its hold.
 - `POST /api/v1/trips/:tripId/start` starts a published trip.
 - `POST /api/v1/trips/:tripId/complete` completes an in-progress trip.
