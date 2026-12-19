@@ -8,26 +8,39 @@ Requirements:
 
 - Node.js 24
 - npm 11
-- Docker with Docker Compose, or a local PostgreSQL/PostGIS instance
 
-Start PostgreSQL:
-
-```bash
-docker compose up -d postgres
-```
-
-Install dependencies and apply database migrations:
+Install dependencies and run the web preview:
 
 ```bash
 npm install
-npm run migrate --workspace backend
+npm run dev --workspace web
 ```
 
-Start the web and API development servers:
+Open the Vite URL shown in the terminal:
+
+http://localhost:5173/logistics/
+
+The web preview uses sample trip data. TypeScript does not need a separate
+development command: Vite compiles the React `.tsx` files and reloads the page
+as you edit. Run `npm run typecheck` to check TypeScript types.
+
+To run both the web app and API:
 
 ```bash
 npm run dev
 ```
+
+The root command starts Vite on port 5173 and the API on port 4000. To use
+database-backed API features, also start PostgreSQL with PostGIS and apply
+migrations:
+
+```bash
+docker compose up -d postgres
+npm run migrate --workspace backend
+```
+
+Configure `.env` with a `DATABASE_URL` for your PostgreSQL/PostGIS database if
+it does not use the example connection in `.env.example`.
 
 The API currently includes account registration/login, organization creation,
 organization invitations, vehicle registration/listing, driver profile
