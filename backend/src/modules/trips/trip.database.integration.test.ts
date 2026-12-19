@@ -86,9 +86,9 @@ describe.skipIf(!integrationEnabled)("PostGIS trip API integration", () => {
       );
       await client.query(
         `INSERT INTO organization_member_roles (organization_id, user_id, role_id)
-         SELECT $1, $2, id FROM roles WHERE name = 'TRANSPORT_COMPANY_OWNER'
+         SELECT $1::uuid, $2::uuid, id FROM roles WHERE name = 'TRANSPORT_COMPANY_OWNER'
          UNION ALL
-         SELECT $1, $3, id FROM roles WHERE name = 'DRIVER'`,
+         SELECT $1::uuid, $3::uuid, id FROM roles WHERE name = 'DRIVER'`,
         [organizationId, ownerUserId, driverUserId],
       );
 
