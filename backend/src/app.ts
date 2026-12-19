@@ -6,6 +6,7 @@ import rateLimit from "express-rate-limit";
 
 import { environment } from "./config/environment.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
+import { bookingRouter } from "./modules/bookings/booking.routes.js";
 import { transporterRouter } from "./modules/transporters/transporter.routes.js";
 import { tripRouter } from "./modules/trips/trip.routes.js";
 
@@ -52,6 +53,7 @@ app.get("/health", (_request, response) => {
 
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1", tripRouter);
+app.use("/api/v1", bookingRouter);
 app.use("/api/v1", transporterRouter);
 
 const errorHandler: ErrorRequestHandler = (

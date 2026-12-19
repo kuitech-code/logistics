@@ -744,6 +744,19 @@ tripRouter.post(
           AND expires_at <= now()`,
         [trip.id],
       );
+      await client.query(
+        `UPDATE bookings
+            SET status = 'EXPIRED', updated_at = now()
+          WHERE status IN ('PENDING', 'QUOTED')
+            AND id IN (
+              SELECT booking_id
+                FROM capacity_reservations
+               WHERE trip_id = $1
+                 AND booking_id IS NOT NULL
+                 AND status = 'EXPIRED'
+            )`,
+        [trip.id],
+      );
       const existingResult = await client.query(
         `SELECT cr.reserved_weight_kg, cr.status, cr.expires_at,
               pickup.stop_order AS pickup_order,
@@ -884,6 +897,7 @@ tripRouter.post(
             SET status = 'CONFIRMED', confirmed_at = now()
           WHERE id = $1
             AND trip_id = $2
+            AND booking_id IS NULL
             AND status = 'PENDING'
             AND expires_at > now()
         RETURNING id, trip_id, pickup_stop_id, delivery_stop_id,
@@ -899,6 +913,17 @@ tripRouter.post(
               AND status = 'PENDING'
               AND expires_at <= now()`,
           [getRouteParam(request, "reservationId"), trip.id],
+        );
+        await client.query(
+          `UPDATE bookings
+            SET status = 'EXPIRED', updated_at = now()
+          WHERE id IN (
+            SELECT booking_id
+              FROM capacity_reservations
+             WHERE id = $1 AND status = 'EXPIRED'
+          )
+            AND status IN ('PENDING', 'QUOTED')`,
+          [getRouteParam(request, "reservationId")],
         );
         await client.query("COMMIT");
         response.status(409).json({
@@ -943,18 +968,33 @@ tripRouter.delete(
       }
 
       const reservationResult = await client.query(
-        `SELECT id, customer_user_id, status
+        `SELECT id, booking_id, customer_user_id, status
            FROM capacity_reservations
           WHERE id = $1 AND trip_id = $2
           FOR UPDATE`,
         [getRouteParam(request, "reservationId"), trip.id],
       );
       const reservation = reservationResult.rows[0] as
-        | { id: string; customer_user_id: string | null; status: string }
+        | {
+            id: string;
+            booking_id: string | null;
+            customer_user_id: string | null;
+            status: string;
+          }
         | undefined;
       if (!reservation) {
         await client.query("ROLLBACK");
         respondNotFound(response);
+        return;
+      }
+      if (reservation.booking_id !== null) {
+        await client.query("ROLLBACK");
+        response.status(409).json({
+          error: {
+            code: "BOOKING_CANCELLATION_REQUIRED",
+            message: "Cancel the booking to release its capacity hold",
+          },
+        });
         return;
       }
 

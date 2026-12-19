@@ -203,6 +203,11 @@ describe.skipIf(!integrationEnabled)("PostGIS trip API integration", () => {
           WHERE trip_id IN (SELECT id FROM trips WHERE organization_id = $1)`,
         [current.organizationId],
       );
+      await client.query(
+        `DELETE FROM bookings
+          WHERE trip_id IN (SELECT id FROM trips WHERE organization_id = $1)`,
+        [current.organizationId],
+      );
       await client.query(`DELETE FROM trips WHERE organization_id = $1`, [
         current.organizationId,
       ]);
@@ -319,5 +324,149 @@ describe.skipIf(!integrationEnabled)("PostGIS trip API integration", () => {
       .set("Authorization", `Bearer ${unauthorizedToken}`);
 
     expect(response.status).toBe(404);
+  });
+
+  it("creates a booking request, issues a quote, and confirms held capacity", async () => {
+    const current = getFixture();
+    const [origin, , destination] = getThreeStops();
+    const bookingResponse = await request(app)
+      .post(`/api/v1/trips/${current.tripId}/bookings`)
+      .set("Authorization", `Bearer ${current.customerToken}`)
+      .send({
+        pickupStopId: origin,
+        deliveryStopId: destination,
+        cargoCategoryCode: "FURNITURE",
+        description: "Two-seater sofa",
+        weightKg: 2_500,
+        pickupInstructions: "Call on arrival",
+      });
+
+    expect(bookingResponse.status).toBe(201);
+    const bookingId = bookingResponse.body.data.id as string;
+    expect(bookingResponse.body.data.capacityReservation.status).toBe(
+      "PENDING",
+    );
+    expect(bookingResponse.body.data.weightKg).toBe(2_500);
+
+    const customerBookings = await request(app)
+      .get("/api/v1/bookings")
+      .set("Authorization", `Bearer ${current.customerToken}`);
+    const organizationBookings = await request(app)
+      .get(`/api/v1/organizations/${current.organizationId}/bookings`)
+      .set("Authorization", `Bearer ${current.ownerToken}`);
+    expect(
+      customerBookings.body.data.some(
+        (booking: { id: string }) => booking.id === bookingId,
+      ),
+    ).toBe(true);
+    expect(
+      organizationBookings.body.data.some(
+        (booking: { id: string }) => booking.id === bookingId,
+      ),
+    ).toBe(true);
+
+    const unauthorizedOrganizationBookings = await request(app)
+      .get(`/api/v1/organizations/${current.organizationId}/bookings`)
+      .set("Authorization", `Bearer ${current.customerToken}`);
+    expect(unauthorizedOrganizationBookings.status).toBe(404);
+
+    const unauthorizedQuote = await request(app)
+      .post(`/api/v1/bookings/${bookingId}/quotes`)
+      .set("Authorization", `Bearer ${current.customerToken}`)
+      .send({ amountMinor: 125_000 });
+    expect(unauthorizedQuote.status).toBe(404);
+
+    const quoteResponse = await request(app)
+      .post(`/api/v1/bookings/${bookingId}/quotes`)
+      .set("Authorization", `Bearer ${current.ownerToken}`)
+      .send({ amountMinor: 125_000 });
+    expect(quoteResponse.status).toBe(201);
+    expect(quoteResponse.body.data.currency).toBe("KES");
+
+    const acceptResponse = await request(app)
+      .post(`/api/v1/bookings/${bookingId}/accept-quote`)
+      .set("Authorization", `Bearer ${current.customerToken}`)
+      .send({ quoteId: quoteResponse.body.data.id });
+    expect(acceptResponse.status).toBe(200);
+    expect(acceptResponse.body.data.booking.status).toBe("CONFIRMED");
+
+    const persistedState = await database.query(
+      `SELECT b.status AS booking_status,
+              cr.status AS reservation_status,
+              q.status AS quote_status
+         FROM bookings b
+         JOIN capacity_reservations cr ON cr.booking_id = b.id
+         JOIN quotes q ON q.booking_id = b.id
+        WHERE b.id = $1`,
+      [bookingId],
+    );
+    expect(persistedState.rows[0]).toEqual({
+      booking_status: "CONFIRMED",
+      reservation_status: "CONFIRMED",
+      quote_status: "ACCEPTED",
+    });
+  });
+
+  it("cancels a booking and releases its pending capacity hold", async () => {
+    const current = getFixture();
+    const [origin, , destination] = getThreeStops();
+    const bookingResponse = await request(app)
+      .post(`/api/v1/trips/${current.tripId}/bookings`)
+      .set("Authorization", `Bearer ${current.customerToken}`)
+      .send({
+        pickupStopId: origin,
+        deliveryStopId: destination,
+        cargoCategoryCode: "FURNITURE",
+        description: "Dining table",
+        weightKg: 1_000,
+      });
+
+    expect(bookingResponse.status).toBe(201);
+    const bookingId = bookingResponse.body.data.id as string;
+    const cancelResponse = await request(app)
+      .delete(`/api/v1/bookings/${bookingId}`)
+      .set("Authorization", `Bearer ${current.customerToken}`);
+    expect(cancelResponse.status).toBe(204);
+
+    const persistedState = await database.query(
+      `SELECT b.status AS booking_status, cr.status AS reservation_status
+         FROM bookings b
+         JOIN capacity_reservations cr ON cr.booking_id = b.id
+        WHERE b.id = $1`,
+      [bookingId],
+    );
+    expect(persistedState.rows[0]).toEqual({
+      booking_status: "CANCELLED",
+      reservation_status: "CANCELLED",
+    });
+  });
+
+  it("applies segment capacity limits to booking requests", async () => {
+    const current = getFixture();
+    const [origin, intermediate, destination] = getThreeStops();
+    const createBooking = (
+      pickupStopId: string,
+      deliveryStopId: string,
+      weightKg: number,
+    ) =>
+      request(app)
+        .post(`/api/v1/trips/${current.tripId}/bookings`)
+        .set("Authorization", `Bearer ${current.customerToken}`)
+        .send({
+          pickupStopId,
+          deliveryStopId,
+          cargoCategoryCode: "FURNITURE",
+          description: "Test cargo",
+          weightKg,
+        });
+
+    const firstLeg = await createBooking(origin, intermediate, 7_000);
+    const secondLeg = await createBooking(intermediate, destination, 7_000);
+    const overlapping = await createBooking(origin, destination, 4_000);
+
+    expect(firstLeg.status).toBe(201);
+    expect(secondLeg.status).toBe(201);
+    expect(overlapping.status).toBe(409);
+    expect(overlapping.body.error.code).toBe("CARGO_CAPACITY_UNAVAILABLE");
   });
 });

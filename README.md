@@ -33,11 +33,29 @@ The API currently includes account registration/login, organization creation,
 organization invitations, vehicle registration/listing, driver profile
 registration, organization-scoped driver/vehicle assignment, multi-stop trip
 creation and publishing, public trip search, and segment-based capacity
-reservations under `/api/v1`. Authenticated requests use a bearer access token;
-the refresh token is issued as an HTTP-only cookie.
+reservations under `/api/v1`. Cargo owners can create booking requests with
+cargo details, view their bookings, and accept transporter quotes. Transporters
+can review organization booking requests, issue quotes, and cancel bookings.
+Booking creation temporarily holds route capacity; accepting a quote confirms
+the hold. Payments are not yet integrated. Authenticated requests use a bearer
+access token; the refresh token is issued as an HTTP-only cookie.
 
-Pending capacity reservations expire after 15 minutes by default. Configure
-`CAPACITY_RESERVATION_TTL_SECONDS` to change this hold duration.
+Booking endpoints:
+
+- `POST /api/v1/trips/:tripId/bookings` creates a request and temporary
+  segment-capacity hold.
+- `GET /api/v1/bookings` lists the authenticated customer's requests and quotes.
+- `GET /api/v1/organizations/:organizationId/bookings` lists requests for an
+  authorized transporter organization.
+- `POST /api/v1/bookings/:bookingId/quotes` submits a quote as the trip's
+  transporter.
+- `POST /api/v1/bookings/:bookingId/accept-quote` accepts a quote and confirms
+  the capacity hold.
+- `DELETE /api/v1/bookings/:bookingId` cancels a request and releases its hold.
+
+Pending capacity reservations and booking requests expire after 15 minutes by
+default. Configure `CAPACITY_RESERVATION_TTL_SECONDS` to change this hold
+duration.
 
 Database migrations are versioned in `backend/src/migrations/` and run in a
 transaction with a PostgreSQL advisory lock.

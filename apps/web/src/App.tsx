@@ -260,9 +260,11 @@ export default function App() {
             <p className="eyebrow">A product in progress</p>
             <h2>Built around the real work of getting goods there.</h2>
             <p>
-              This partner preview shares the product direction. Account,
-              transporter, vehicle, trip, and capacity foundations are underway;
-              live trip listings, bookings, and payments are not available yet.
+              This partner preview shares the product direction. The backend
+              foundation now includes account, transporter, vehicle, trip,
+              capacity, and booking request/quote workflows. Public trip
+              listings, the booking experience, and payments are not available
+              yet.
             </p>
             <div className="previewStatus">
               <span className="statusDot" />
