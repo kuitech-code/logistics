@@ -31,9 +31,13 @@ npm run dev
 
 The API currently includes account registration/login, organization creation,
 organization invitations, vehicle registration/listing, driver profile
-registration, and organization-scoped driver/vehicle assignment endpoints under
-`/api/v1`. Authenticated requests use a bearer access token; the refresh token
-is issued as an HTTP-only cookie.
+registration, organization-scoped driver/vehicle assignment, multi-stop trip
+creation and publishing, public trip search, and segment-based capacity
+reservations under `/api/v1`. Authenticated requests use a bearer access token;
+the refresh token is issued as an HTTP-only cookie.
+
+Pending capacity reservations expire after 15 minutes by default. Configure
+`CAPACITY_RESERVATION_TTL_SECONDS` to change this hold duration.
 
 Database migrations are versioned in `backend/src/migrations/` and run in a
 transaction with a PostgreSQL advisory lock.

@@ -11,10 +11,21 @@ const jwtRefreshSecret =
   (process.env.NODE_ENV === "production"
     ? undefined
     : "development-only-refresh-secret-change-before-production");
+const capacityReservationTtlSeconds = Number(
+  process.env.CAPACITY_RESERVATION_TTL_SECONDS ?? 900,
+);
 
 if (!jwtAccessSecret || !jwtRefreshSecret) {
   throw new Error(
     "JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be set in production",
+  );
+}
+if (
+  !Number.isSafeInteger(capacityReservationTtlSeconds) ||
+  capacityReservationTtlSeconds <= 0
+) {
+  throw new Error(
+    "CAPACITY_RESERVATION_TTL_SECONDS must be a positive integer",
   );
 }
 
@@ -38,4 +49,5 @@ export const environment = {
   refreshTokenLifetimeSeconds: Number(
     process.env.REFRESH_TOKEN_LIFETIME_SECONDS ?? 2592000,
   ),
+  capacityReservationTtlSeconds,
 } as const;

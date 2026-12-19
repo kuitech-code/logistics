@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { database } from "../../config/database.js";
 import { requireAuthentication } from "../auth/auth.middleware.js";
+import { hasOrganizationRole } from "../organizations/organization.access.js";
 
 export const transporterRouter = Router();
 
@@ -49,31 +50,6 @@ const assignDriverSchema = z.object({
 });
 
 transporterRouter.use(requireAuthentication);
-
-async function hasOrganizationRole(
-  organizationId: string,
-  userId: string,
-  roles: string[],
-): Promise<boolean> {
-  const result = await database.query(
-    `SELECT 1
-       FROM organization_members om
-       JOIN organizations o
-         ON o.id = om.organization_id
-        AND o.deleted_at IS NULL
-       JOIN organization_member_roles omr
-         ON omr.organization_id = om.organization_id
-        AND omr.user_id = om.user_id
-       JOIN roles r ON r.id = omr.role_id
-      WHERE om.organization_id = $1
-        AND om.user_id = $2
-        AND om.status = 'ACTIVE'
-        AND r.name = ANY($3::text[])
-      LIMIT 1`,
-    [organizationId, userId, roles],
-  );
-  return result.rowCount !== 0;
-}
 
 function validationError(
   response: import("express").Response,

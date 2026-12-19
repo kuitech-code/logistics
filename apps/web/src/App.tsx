@@ -261,8 +261,8 @@ export default function App() {
             <h2>Built around the real work of getting goods there.</h2>
             <p>
               This partner preview shares the product direction. Account,
-              transporter, and vehicle foundations are underway; live trip
-              listings, bookings, and payments are not available yet.
+              transporter, vehicle, trip, and capacity foundations are underway;
+              live trip listings, bookings, and payments are not available yet.
             </p>
             <div className="previewStatus">
               <span className="statusDot" />
