@@ -662,6 +662,155 @@ tripRouter.post(
   },
 );
 
+async function transitionTripStatus(
+  request: import("express").Request,
+  response: import("express").Response,
+  next: import("express").NextFunction,
+  fromStatus: "PUBLISHED" | "IN_PROGRESS",
+  toStatus: "IN_PROGRESS" | "COMPLETED",
+): Promise<void> {
+  const client = await database.connect();
+  try {
+    await client.query("BEGIN");
+    const tripResult = await client.query(
+      `SELECT id, organization_id, transporter_user_id, vehicle_id,
+              driver_id, status
+         FROM trips
+        WHERE id = $1 AND deleted_at IS NULL
+        FOR UPDATE`,
+      [getRouteParam(request, "tripId")],
+    );
+    const trip = tripResult.rows[0] as
+      | {
+          id: string;
+          organization_id: string | null;
+          transporter_user_id: string;
+          vehicle_id: string;
+          driver_id: string | null;
+          status: string;
+        }
+      | undefined;
+
+    if (!trip) {
+      await client.query("ROLLBACK");
+      respondNotFound(response);
+      return;
+    }
+
+    const isOrganizationTransporter =
+      trip.organization_id !== null &&
+      (await hasOrganizationRole(
+        trip.organization_id,
+        request.auth!.userId,
+        ["TRANSPORT_COMPANY_OWNER", "DISPATCHER"],
+        client,
+      ));
+    const isIndividualTransporter =
+      trip.organization_id === null &&
+      trip.transporter_user_id === request.auth!.userId;
+    const assignedDriverResult = trip.driver_id
+      ? await client.query(
+          `SELECT 1
+             FROM drivers d
+             JOIN driver_assignments da
+               ON da.driver_id = d.id
+              AND da.vehicle_id = $2
+              AND da.ended_at IS NULL
+             LEFT JOIN organization_members om
+               ON om.user_id = d.user_id
+              AND om.organization_id = $3
+              AND om.status = 'ACTIVE'
+            WHERE d.id = $1
+              AND d.user_id = $4
+              AND ($3::uuid IS NULL OR om.user_id IS NOT NULL)
+            LIMIT 1`,
+          [
+            trip.driver_id,
+            trip.vehicle_id,
+            trip.organization_id,
+            request.auth!.userId,
+          ],
+        )
+      : { rowCount: 0 };
+    const isAssignedDriver = (assignedDriverResult.rowCount ?? 0) > 0;
+
+    if (
+      !isOrganizationTransporter &&
+      !isIndividualTransporter &&
+      !isAssignedDriver
+    ) {
+      await client.query("ROLLBACK");
+      response.status(404).json({
+        error: {
+          code: "TRIP_NOT_FOUND",
+          message: "Trip not found",
+        },
+      });
+      return;
+    }
+
+    if (trip.status !== fromStatus) {
+      await client.query("ROLLBACK");
+      response.status(409).json({
+        error: {
+          code: "TRIP_STATUS_CONFLICT",
+          message: `Trip must be ${fromStatus.toLowerCase()} to transition to ${toStatus.toLowerCase()}`,
+        },
+      });
+      return;
+    }
+
+    const updatedTrip = await client.query(
+      `UPDATE trips
+          SET status = $2
+        WHERE id = $1
+      RETURNING id, status, origin_text, destination_text,
+                departure_at, estimated_arrival_at`,
+      [trip.id, toStatus],
+    );
+    await client.query(
+      `INSERT INTO trip_status_history (trip_id, from_status, to_status, changed_by)
+       VALUES ($1, $2, $3, $4)`,
+      [trip.id, fromStatus, toStatus, request.auth!.userId],
+    );
+    await client.query("COMMIT");
+    response.status(200).json({ data: updatedTrip.rows[0] });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    next(error);
+  } finally {
+    client.release();
+  }
+}
+
+tripRouter.post(
+  "/trips/:tripId/start",
+  requireUuidParams("tripId"),
+  async (request, response, next) => {
+    await transitionTripStatus(
+      request,
+      response,
+      next,
+      "PUBLISHED",
+      "IN_PROGRESS",
+    );
+  },
+);
+
+tripRouter.post(
+  "/trips/:tripId/complete",
+  requireUuidParams("tripId"),
+  async (request, response, next) => {
+    await transitionTripStatus(
+      request,
+      response,
+      next,
+      "IN_PROGRESS",
+      "COMPLETED",
+    );
+  },
+);
+
 tripRouter.post(
   "/trips/:tripId/capacity-reservations",
   requireUuidParams("tripId"),

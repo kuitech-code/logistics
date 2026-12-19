@@ -18,6 +18,7 @@ type Fixture = {
   tripId: string;
   stopIds: string[];
   ownerToken: string;
+  driverToken: string;
   customerToken: string;
 };
 
@@ -126,6 +127,10 @@ describe.skipIf(!integrationEnabled)("PostGIS trip API integration", () => {
       userId: ownerUserId!,
       roles: ["TRANSPORT_COMPANY_OWNER"],
     });
+    const driverToken = createAccessToken({
+      userId: driverUserId!,
+      roles: ["DRIVER"],
+    });
     const customerToken = createAccessToken({
       userId: customerUserId!,
       roles: ["CUSTOMER"],
@@ -140,6 +145,7 @@ describe.skipIf(!integrationEnabled)("PostGIS trip API integration", () => {
       tripId: "",
       stopIds: [],
       ownerToken,
+      driverToken,
       customerToken,
     };
 
@@ -324,6 +330,59 @@ describe.skipIf(!integrationEnabled)("PostGIS trip API integration", () => {
       .set("Authorization", `Bearer ${unauthorizedToken}`);
 
     expect(response.status).toBe(404);
+  });
+
+  it("starts and completes a trip with authorized actors and records each transition", async () => {
+    const current = getFixture();
+    const customerStart = await request(app)
+      .post(`/api/v1/trips/${current.tripId}/start`)
+      .set("Authorization", `Bearer ${current.customerToken}`);
+    expect(customerStart.status).toBe(404);
+
+    const earlyCompletion = await request(app)
+      .post(`/api/v1/trips/${current.tripId}/complete`)
+      .set("Authorization", `Bearer ${current.ownerToken}`);
+    expect(earlyCompletion.status).toBe(409);
+    expect(earlyCompletion.body.error.code).toBe("TRIP_STATUS_CONFLICT");
+
+    const startResponse = await request(app)
+      .post(`/api/v1/trips/${current.tripId}/start`)
+      .set("Authorization", `Bearer ${current.ownerToken}`);
+    expect(startResponse.status).toBe(200);
+    expect(startResponse.body.data.status).toBe("IN_PROGRESS");
+
+    const repeatedStart = await request(app)
+      .post(`/api/v1/trips/${current.tripId}/start`)
+      .set("Authorization", `Bearer ${current.ownerToken}`);
+    expect(repeatedStart.status).toBe(409);
+
+    const completeResponse = await request(app)
+      .post(`/api/v1/trips/${current.tripId}/complete`)
+      .set("Authorization", `Bearer ${current.driverToken}`);
+    expect(completeResponse.status).toBe(200);
+    expect(completeResponse.body.data.status).toBe("COMPLETED");
+
+    const history = await database.query(
+      `SELECT from_status, to_status, changed_by
+         FROM trip_status_history
+        WHERE trip_id = $1
+        ORDER BY id`,
+      [current.tripId],
+    );
+    expect(
+      history.rows.map(
+        (row: {
+          from_status: string | null;
+          to_status: string;
+          changed_by: string;
+        }) => [row.from_status, row.to_status, row.changed_by],
+      ),
+    ).toEqual([
+      [null, "DRAFT", current.ownerUserId],
+      ["DRAFT", "PUBLISHED", current.ownerUserId],
+      ["PUBLISHED", "IN_PROGRESS", current.ownerUserId],
+      ["IN_PROGRESS", "COMPLETED", current.driverUserId],
+    ]);
   });
 
   it("creates a booking request, issues a quote, and confirms held capacity", async () => {

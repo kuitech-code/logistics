@@ -33,7 +33,9 @@ The API currently includes account registration/login, organization creation,
 organization invitations, vehicle registration/listing, driver profile
 registration, organization-scoped driver/vehicle assignment, multi-stop trip
 creation and publishing, public trip search, and segment-based capacity
-reservations under `/api/v1`. Cargo owners can create booking requests with
+reservations under `/api/v1`. Authorized transporters and assigned drivers can
+start published trips and complete in-progress trips; each transition is
+recorded in trip status history. Cargo owners can create booking requests with
 cargo details, view their bookings, and accept transporter quotes. Transporters
 can review organization booking requests, issue quotes, and cancel bookings.
 Booking creation temporarily holds route capacity; accepting a quote confirms
@@ -43,7 +45,7 @@ access token; the refresh token is issued as an HTTP-only cookie.
 The cargo-owner search on the partner-preview page is interactive but uses
 sample data only; it does not send requests to the API.
 
-Booking endpoints:
+Booking and trip lifecycle endpoints:
 
 - `POST /api/v1/trips/:tripId/bookings` creates a request and temporary
   segment-capacity hold.
@@ -55,6 +57,8 @@ Booking endpoints:
 - `POST /api/v1/bookings/:bookingId/accept-quote` accepts a quote and confirms
   the capacity hold.
 - `DELETE /api/v1/bookings/:bookingId` cancels a request and releases its hold.
+- `POST /api/v1/trips/:tripId/start` starts a published trip.
+- `POST /api/v1/trips/:tripId/complete` completes an in-progress trip.
 
 Pending capacity reservations and booking requests expire after 15 minutes by
 default. Configure `CAPACITY_RESERVATION_TTL_SECONDS` to change this hold
