@@ -4,13 +4,32 @@ import express, { type ErrorRequestHandler } from "express";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 
+import { environment } from "./config/environment.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
+import { transporterRouter } from "./modules/transporters/transporter.routes.js";
 
 export const app = express();
 
 app.disable("x-powered-by");
 app.use(helmet());
-app.use(cors({ credentials: true, origin: true }));
+app.use(
+  cors({
+    credentials: true,
+    origin: (origin, callback) => {
+      if (!origin || environment.allowedOrigins.includes(origin)) {
+        callback(null, true);
+        return;
+      }
+
+      callback(
+        Object.assign(new Error("Origin is not allowed"), {
+          statusCode: 403,
+          code: "ORIGIN_NOT_ALLOWED",
+        }),
+      );
+    },
+  }),
+);
 app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 app.use(
@@ -28,11 +47,17 @@ app.get("/health", (_request, response) => {
     status: "ok",
     service: "logistics-api",
   });
-
-  app.use("/api/v1/auth", authRouter);
 });
 
-const errorHandler: ErrorRequestHandler = (error, _request, response, _next) => {
+app.use("/api/v1/auth", authRouter);
+app.use("/api/v1", transporterRouter);
+
+const errorHandler: ErrorRequestHandler = (
+  error,
+  _request,
+  response,
+  _next,
+) => {
   const status = error.statusCode ?? 500;
   response.status(status).json({
     error: {

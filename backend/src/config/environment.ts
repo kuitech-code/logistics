@@ -26,6 +26,10 @@ export const environment = {
     "postgresql://logistics:logistics@localhost:5432/logistics",
   databasePoolMin: Number(process.env.DATABASE_POOL_MIN ?? 2),
   databasePoolMax: Number(process.env.DATABASE_POOL_MAX ?? 10),
+  allowedOrigins: (process.env.ALLOWED_ORIGINS ?? "http://localhost:5173")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
   jwtAccessSecret,
   jwtRefreshSecret,
   accessTokenLifetimeSeconds: Number(

@@ -16,10 +16,11 @@ Start PostgreSQL:
 docker compose up -d postgres
 ```
 
-Install dependencies:
+Install dependencies and apply database migrations:
 
 ```bash
 npm install
+npm run migrate --workspace backend
 ```
 
 Start the web and API development servers:
@@ -27,6 +28,15 @@ Start the web and API development servers:
 ```bash
 npm run dev
 ```
+
+The API currently includes account registration/login, organization creation,
+organization invitations, vehicle registration/listing, driver profile
+registration, and organization-scoped driver/vehicle assignment endpoints under
+`/api/v1`. Authenticated requests use a bearer access token; the refresh token
+is issued as an HTTP-only cookie.
+
+Database migrations are versioned in `backend/src/migrations/` and run in a
+transaction with a PostgreSQL advisory lock.
 
 ## Repository layout
 
