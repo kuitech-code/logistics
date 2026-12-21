@@ -1,5 +1,9 @@
 import "./App.css";
 import { CargoOwnerPreview } from "./CargoOwnerPreview";
+import { DriverBookingDashboard } from "./DriverBookingDashboard";
+import { LiveTripMarketplace } from "./LiveTripMarketplace";
+import { OwnerTripDashboard } from "./OwnerTripDashboard";
+import { SampleWorkflowDemo } from "./SampleWorkflowDemo";
 
 const steps = [
   {
@@ -45,9 +49,10 @@ export default function App() {
           <a href="#how-it-works">How it works</a>
           <a href="#transporters">For transporters</a>
           <a href="#cargo-owners">For cargo owners</a>
+          {import.meta.env.DEV && <a href="#local-marketplace">Marketplace</a>}
         </nav>
         <a className="navAction" href="#preview">
-          Partner preview <span aria-hidden="true">↗</span>
+          Platform overview <span aria-hidden="true">↗</span>
         </a>
       </header>
 
@@ -86,7 +91,10 @@ export default function App() {
             </div>
           </div>
 
-          <div className="heroVisual" aria-label="Illustrative transport route">
+          <div
+            className="heroVisual"
+            aria-label="Transport route from Nyahururu through Nakuru to Nairobi"
+          >
             <div className="visualTopline">
               <span className="liveIndicator">
                 <span aria-hidden="true" />
@@ -141,7 +149,7 @@ export default function App() {
               </div>
             </div>
             <p className="illustrationNote">
-              Illustrative route · not a live trip listing
+              Turn every trip into an opportunity.
             </p>
             <div className="visualAccent" aria-hidden="true">
               <span>SPACE</span>
@@ -150,6 +158,42 @@ export default function App() {
             </div>
           </div>
         </section>
+
+        {import.meta.env.DEV && (
+          <section
+            className="liveMarketplaceSection pageWidth"
+            id="local-marketplace"
+            aria-labelledby="local-marketplace-title"
+          >
+            <div className="liveMarketplaceIntro">
+              <p className="eyebrow">Transport and booking workspace</p>
+              <h2 id="local-marketplace-title">
+                Publish trips, request cargo space, and confirm the load.
+              </h2>
+              <p>
+                Manage routes, bookings, and delivery through coordinated owner,
+                customer, and driver workspaces.
+              </p>
+            </div>
+            <div className="ownerPortalIntro">
+              <p className="eyebrow">For truck owners</p>
+              <p>
+                Set up your organization, truck, and driver, then publish the
+                route, departure, and cargo capacity.
+              </p>
+            </div>
+            <OwnerTripDashboard />
+            <LiveTripMarketplace />
+            <div className="driverPortalIntro">
+              <p className="eyebrow">For assigned drivers</p>
+              <p>
+                Review cargo requests for your published trips and accept or
+                reject them. Truck owners who drive can use the same portal.
+              </p>
+            </div>
+            <DriverBookingDashboard />
+          </section>
+        )}
 
         <section className="audienceBand" aria-label="Who the platform serves">
           <div className="pageWidth audienceInner">
@@ -248,11 +292,12 @@ export default function App() {
               </h2>
             </div>
             <p>
-              Explore an example route search and booking request. Sample trips
-              are for demonstration only; they are not live listings.
+              Explore routes and follow the shipment journey from trip
+              publication through delivery confirmation.
             </p>
           </div>
           <CargoOwnerPreview />
+          <SampleWorkflowDemo />
         </section>
 
         <section className="previewSection pageWidth" id="preview">
@@ -261,18 +306,16 @@ export default function App() {
               <span />
               <span />
             </div>
-            <p className="eyebrow">A product in progress</p>
-            <h2>Built around the real work of getting goods there.</h2>
+            <p className="eyebrow">Logistics marketplace</p>
+            <h2>Every shipment, connected from route to delivery.</h2>
             <p>
-              This partner preview shares the product direction. The backend
-              foundation now includes account, transporter, vehicle, trip,
-              capacity, and booking request/quote workflows. Public trip
-              listings, real booking requests, and payments are not available
-              yet. The cargo-owner search above uses sample data only.
+              Bring transporters, drivers, and cargo owners together around
+              clear routes, considered quotes, and shipment updates — from
+              planning through delivery.
             </p>
             <div className="previewStatus">
               <span className="statusDot" />
-              FOUNDATION MILESTONE
+              BUILT FOR KENYAN ROUTES
             </div>
           </div>
         </section>

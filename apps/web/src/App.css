@@ -777,6 +777,1190 @@
   box-shadow: 0 14px 35px rgb(34 59 43 / 5%);
 }
 
+.sampleWorkflow {
+  margin-top: 22px;
+  padding: 27px;
+  border: 1px solid var(--line);
+  background: #f3f6ef;
+}
+
+.sampleWorkflowHeader,
+.sampleWorkflowTrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.sampleWorkflowHeader h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(20px, 2.5vw, 27px);
+  letter-spacing: -0.045em;
+}
+
+.sampleWorkflowNote {
+  margin: 11px 0 19px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.sampleWorkflowTrip {
+  padding: 17px 19px;
+  border: 1px solid #e0e7dc;
+  background: #fff;
+}
+
+.sampleWorkflowTrip h4 {
+  margin: 7px 0 5px;
+  color: #293f34;
+  font-size: 16px;
+}
+
+.sampleWorkflowTrip p {
+  margin: 0;
+  color: #718078;
+  font-size: 10px;
+}
+
+.sampleWorkflowRole {
+  margin: 0;
+  color: #66804e;
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+}
+
+.sampleWorkflowCapacity {
+  display: grid;
+  gap: 5px;
+  text-align: right;
+}
+
+.sampleWorkflowCapacity span {
+  color: #718078;
+  font-size: 9px;
+}
+
+.sampleWorkflowCapacity strong {
+  color: #2f573d;
+  font-size: 17px;
+}
+
+.sampleWorkflowStatus {
+  margin: 14px 0;
+  color: #456044;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.sampleWorkflowSteps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.sampleWorkflowSteps article {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: start;
+  gap: 13px;
+  min-height: 155px;
+  padding: 17px;
+  border: 1px solid #e0e7dc;
+  background: #fff;
+}
+
+.sampleWorkflowSteps article.isCurrent {
+  border-color: #9db487;
+  box-shadow: inset 3px 0 #66864c;
+}
+
+.sampleWorkflowSteps article.isComplete {
+  border-color: #a7bd96;
+  background: #f9fcf6;
+}
+
+.sampleWorkflowSteps article.isRejected {
+  border-color: #d7b6ac;
+  background: #fffaf8;
+}
+
+.sampleWorkflowNumber {
+  color: #92a28d;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.sampleWorkflowSteps h4 {
+  margin: 5px 0 6px;
+  color: #2d4537;
+  font-size: 14px;
+}
+
+.sampleWorkflowSteps article > div > p:not(.sampleWorkflowRole) {
+  min-height: 30px;
+  margin: 0 0 12px;
+  color: #718078;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.sampleWorkflowSteps .button,
+.sampleWorkflowActions button {
+  min-height: 35px;
+  padding: 0 11px;
+  font-size: 9px;
+}
+
+.sampleWorkflowForm {
+  display: grid;
+  gap: 9px;
+}
+
+.sampleWorkflowForm label {
+  display: grid;
+  gap: 5px;
+  color: #64736a;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.sampleWorkflowForm input,
+.sampleWorkflowForm select {
+  width: 100%;
+  min-width: 0;
+  min-height: 35px;
+  padding: 0 9px;
+  border: 1px solid #dce3d8;
+  border-radius: 2px;
+  background: #fbfcf9;
+  color: #293f34;
+  font: inherit;
+  font-size: 10px;
+}
+
+.sampleWorkflowForm input:focus-visible,
+.sampleWorkflowForm select:focus-visible {
+  outline: 2px solid #8eaa76;
+  outline-offset: 1px;
+}
+
+.sampleWorkflowFormRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sampleWorkflowRouteRow {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.sampleWorkflowForm .liveError {
+  margin: 0;
+  padding: 8px;
+  font-size: 9px;
+}
+
+.sampleWorkflowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sampleWorkflowQuote {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+}
+
+.sampleWorkflowQuote p {
+  margin: 0;
+  color: #426a46;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.sampleWorkflowDone,
+.sampleWorkflowRejected,
+.sampleWorkflowWaiting {
+  display: inline-block;
+  padding: 7px 9px;
+  border-radius: 2px;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.sampleWorkflowDone {
+  background: #edf4e7;
+  color: #4b7048;
+}
+
+.sampleWorkflowRejected {
+  background: #f7ece8;
+  color: #965744;
+}
+
+.sampleWorkflowWaiting {
+  background: #f3f5f0;
+  color: #78857a;
+}
+
+.sampleWorkflowReset {
+  margin-top: 15px;
+  padding: 7px 0;
+  border: 0;
+  background: transparent;
+  color: #54744a;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.liveMarketplaceSection {
+  padding-block: 70px 78px;
+  border-bottom: 1px solid var(--line);
+}
+
+.liveMarketplaceIntro {
+  display: grid;
+  grid-template-columns: 1fr 0.65fr;
+  align-items: end;
+  gap: 18px 70px;
+}
+
+.liveMarketplaceIntro .eyebrow {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+.liveMarketplaceIntro h2 {
+  max-width: 650px;
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(32px, 4vw, 46px);
+  font-weight: 620;
+  letter-spacing: -0.06em;
+  line-height: 1.08;
+}
+
+.liveMarketplaceIntro > p:last-child {
+  margin: 0 0 3px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.liveMarketplace {
+  margin-top: 28px;
+  padding: 26px;
+  border: 1px solid var(--line);
+  background: #fff;
+  box-shadow: 0 14px 35px rgb(34 59 43 / 5%);
+}
+
+.liveMarketplaceHeader,
+.liveBookingHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.liveMarketplaceHeader h3,
+.liveBookingHeading h4 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+
+.liveApiBadge {
+  padding: 8px 10px;
+  border-radius: 20px;
+  background: #e8f2e7;
+  color: #426a46;
+  font-size: 7px;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+  white-space: nowrap;
+}
+
+.liveSearchForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 13px;
+  margin-top: 23px;
+  padding-bottom: 23px;
+  border-bottom: 1px solid #e8ece4;
+}
+
+.liveSearchForm label,
+.liveFormGrid label {
+  display: grid;
+  gap: 8px;
+  color: #64736a;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.liveSearchForm input,
+.liveFormGrid input,
+.liveFormGrid select {
+  width: 100%;
+  min-width: 0;
+  height: 43px;
+  padding: 0 11px;
+  border: 1px solid #dce3d8;
+  border-radius: 3px;
+  background: #fbfcf9;
+  color: #293f34;
+  font: inherit;
+  font-size: 12px;
+}
+
+.liveSearchForm input:focus-visible,
+.liveFormGrid input:focus-visible,
+.liveFormGrid select:focus-visible {
+  outline: 3px solid #a9bf85;
+  outline-offset: 2px;
+}
+
+.liveSearchForm .cargoSearchButton {
+  min-width: 160px;
+}
+
+.liveSearchForm button:disabled,
+.liveFormGrid button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.liveTripResults {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.liveResultCount {
+  margin: 0 0 2px;
+  color: #34483c;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.liveTripCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 17px 18px;
+  border: 1px solid #e5eae1;
+  background: #fdfefb;
+}
+
+.liveTripMain {
+  min-width: 0;
+}
+
+.liveTripDate {
+  margin: 12px 0 0;
+  color: #7c8980;
+  font-size: 9px;
+}
+
+.liveTripAction {
+  min-width: 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+.liveTripAction > span {
+  color: #879389;
+  font-size: 8px;
+}
+
+.liveTripAction strong {
+  color: #354a3c;
+  font-size: 12px;
+}
+
+.liveBookingPanel {
+  margin-top: 21px;
+  padding: 22px;
+  border: 1px solid #dfe7d8;
+  background: #f7f9f3;
+}
+
+.liveBookingHeading {
+  margin-bottom: 20px;
+}
+
+.liveBookingHeading .cargoPreviewKicker {
+  margin-bottom: 7px;
+}
+
+.liveCloseButton,
+.liveSignOut {
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+  color: #54724c;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.liveFormGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.liveAuthToggle {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 5px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #dfe7d8;
+}
+
+.liveAuthToggle button {
+  padding: 9px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #718078;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.liveAuthToggle button.selected {
+  border-bottom-color: #628b43;
+  color: #284b38;
+}
+
+.liveFormGrid label small {
+  color: #77857a;
+  font-size: 9px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.liveFieldWide,
+.liveSignedIn,
+.liveFormGrid > .liveError,
+.liveSubmitButton,
+.liveFormNote {
+  grid-column: 1 / -1;
+}
+
+.liveSignedIn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0;
+  color: #4a604b;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.liveSubmitButton {
+  justify-self: start;
+  min-height: 43px;
+  gap: 10px;
+  border: 0;
+  cursor: pointer;
+}
+
+.liveFormNote {
+  margin: -5px 0 0;
+  color: #718078;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.liveError,
+.liveSuccess {
+  margin: 15px 0 0;
+  padding: 12px 14px;
+  border-left: 3px solid #b45c48;
+  background: #fbf0ec;
+  color: #784a3d;
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.liveFormGrid > .liveError {
+  margin: 0;
+}
+
+.liveSuccess {
+  border-left-color: #6b9652;
+  background: #f0f5e9;
+  color: #456044;
+}
+
+.ownerBookingSection {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #e5eae1;
+  background: #fbfcf9;
+}
+
+.ownerBookingHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ownerBookingHeader h4 {
+  margin: 0;
+  color: #34483c;
+  font-size: 15px;
+}
+
+.ownerQuoteForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.ownerQuoteForm label {
+  display: grid;
+  gap: 6px;
+  color: #526457;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.ownerQuoteForm input {
+  min-height: 37px;
+  padding: 8px 10px;
+  border: 1px solid #dfe5dc;
+  border-radius: 3px;
+  color: #34483c;
+  font: inherit;
+}
+
+.ownerQuoteForm input:focus-visible {
+  outline: 2px solid #426a46;
+  outline-offset: 2px;
+}
+
+.liveMarketplaceNote {
+  margin: 18px 0 0;
+  color: #8a968e;
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.ownerPortalIntro {
+  display: grid;
+  grid-template-columns: 1fr 0.7fr;
+  align-items: end;
+  gap: 18px 45px;
+  margin-top: 40px;
+  padding-top: 32px;
+  border-top: 1px solid #e8ece4;
+}
+
+.ownerPortalIntro .eyebrow {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.ownerPortalIntro > p:last-child {
+  margin: 0 0 2px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.ownerDashboard {
+  margin-top: 22px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+
+.ownerDashboardHeader,
+.ownerWelcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ownerDashboardHeader {
+  margin-bottom: 20px;
+}
+
+.ownerDashboardHeader .cargoPreviewKicker {
+  margin-bottom: 7px;
+}
+
+.ownerDashboardHeader h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+
+.ownerAuthForm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 14px;
+}
+
+.ownerAuthForm .liveAuthToggle,
+.ownerAuthForm .liveError,
+.ownerAuthForm .ownerSubmitButton {
+  grid-column: 1 / -1;
+}
+
+.ownerAuthForm label,
+.ownerSetupForm label,
+.ownerSetupCard label,
+.ownerAssignmentForm label,
+.ownerTripGrid label,
+.ownerWelcome label {
+  display: grid;
+  gap: 8px;
+  color: #64736a;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.ownerAuthForm input,
+.ownerSetupForm input,
+.ownerSetupCard input,
+.ownerAssignmentForm select,
+.ownerTripGrid input,
+.ownerTripGrid select,
+.ownerWelcome select {
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+  padding: 0 11px;
+  border: 1px solid #dce3d8;
+  border-radius: 3px;
+  background: #fbfcf9;
+  color: #293f34;
+  font: inherit;
+  font-size: 12px;
+}
+
+.ownerAuthForm input:focus-visible,
+.ownerSetupForm input:focus-visible,
+.ownerSetupCard input:focus-visible,
+.ownerAssignmentForm select:focus-visible,
+.ownerTripGrid input:focus-visible,
+.ownerTripGrid select:focus-visible,
+.ownerWelcome select:focus-visible {
+  outline: 3px solid #a9bf85;
+  outline-offset: 2px;
+}
+
+.ownerAuthForm label small {
+  color: #77857a;
+  font-size: 9px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.ownerSubmitButton {
+  justify-self: start;
+  min-height: 43px;
+  border: 0;
+  cursor: pointer;
+}
+
+.ownerSubmitButton:disabled,
+.ownerSetupCard button:disabled,
+.ownerAssignmentForm button:disabled,
+.ownerPublishDraft:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.ownerWorkspace {
+  display: grid;
+  gap: 18px;
+}
+
+.ownerWelcome {
+  color: #4a604b;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.ownerWelcome label {
+  grid-template-columns: auto minmax(150px, 1fr);
+  align-items: center;
+}
+
+.ownerSetupForm {
+  display: grid;
+  gap: 12px;
+  max-width: 490px;
+  padding: 19px;
+  border: 1px solid #e5eae1;
+  background: #fdfefb;
+}
+
+.ownerSetupForm h4,
+.ownerAssignmentForm h4,
+.ownerTripForm h4 {
+  margin: 0;
+  color: #34483c;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.ownerSetupForm > p {
+  margin: -4px 0 2px;
+  color: #718078;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.ownerSetupGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ownerSetupCard {
+  padding: 15px;
+  border: 1px solid #e5eae1;
+  background: #fdfefb;
+}
+
+.ownerSetupCard summary {
+  color: #34483c;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ownerSetupCard > p {
+  margin: 13px 0 0;
+  color: #718078;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.ownerSetupCard form {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.ownerSetupCard button,
+.ownerAssignmentForm button {
+  min-height: 38px;
+  justify-self: start;
+  padding: 0 12px;
+  border: 1px solid #164a3e;
+  border-radius: 3px;
+  background: #164a3e;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.ownerAssignmentForm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 13px;
+  padding: 17px;
+  border: 1px solid #e5eae1;
+  background: #fdfefb;
+}
+
+.ownerAssignmentForm h4,
+.ownerAssignmentForm .liveError,
+.ownerAssignmentForm .ownerInlineSuccess {
+  grid-column: 1 / -1;
+}
+
+.ownerAssignmentForm button {
+  white-space: nowrap;
+}
+
+.ownerInlineSuccess {
+  margin: 0;
+  color: #4b7048;
+  font-size: 10px;
+  line-height: 1.65;
+}
+
+.ownerEmptyState {
+  margin: 0;
+  padding: 13px 15px;
+  background: #f5f7f0;
+  color: #657369;
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.ownerTripForm {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid #dfe7d8;
+  background: #f7f9f3;
+}
+
+.ownerTripForm .cargoPreviewKicker {
+  margin-bottom: 7px;
+}
+
+.ownerTripGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ownerTripGridWide {
+  grid-column: 1 / -1;
+}
+
+.ownerPublishDraft {
+  min-height: 38px;
+  justify-self: start;
+  padding: 0 12px;
+  border: 1px solid #8da969;
+  border-radius: 3px;
+  background: transparent;
+  color: #426a46;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.driverPortalIntro {
+  display: grid;
+  grid-template-columns: 1fr 0.7fr;
+  align-items: end;
+  gap: 18px 45px;
+  margin-top: 40px;
+  padding-top: 32px;
+  border-top: 1px solid #e8ece4;
+}
+
+.driverPortalIntro .eyebrow {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.driverPortalIntro > p:last-child {
+  margin: 0 0 2px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.driverDashboard {
+  margin-top: 22px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+
+.driverDashboardHeader,
+.driverWelcome,
+.driverBookingTopline,
+.driverBookingActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.driverDashboardHeader {
+  margin-bottom: 20px;
+}
+
+.driverDashboardHeader .cargoPreviewKicker {
+  margin-bottom: 7px;
+}
+
+.driverDashboardHeader h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+
+.driverSignInForm {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 13px;
+}
+
+.driverSignInForm > .liveError {
+  grid-column: 1 / -1;
+}
+
+.driverSignInForm small {
+  color: #77857a;
+  font-size: 9px;
+  font-weight: 400;
+}
+
+.driverProfileForm {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #e5eae1;
+  background: #fdfefb;
+}
+
+.driverProfileForm h4,
+.driverProfileForm .driverHelpText,
+.driverProfileForm .driverSignInButton {
+  grid-column: 1 / -1;
+}
+
+.driverProfileForm h4 {
+  margin: 0;
+  color: #34483c;
+  font-size: 14px;
+}
+
+.driverProfileForm .driverSignInButton {
+  justify-self: start;
+}
+
+.driverSignInForm label {
+  display: grid;
+  gap: 8px;
+  color: #64736a;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.driverSignInForm input {
+  width: 100%;
+  min-width: 0;
+  height: 43px;
+  padding: 0 11px;
+  border: 1px solid #dce3d8;
+  border-radius: 3px;
+  background: #fbfcf9;
+  color: #293f34;
+  font: inherit;
+  font-size: 12px;
+}
+
+.driverSignInForm input:focus-visible {
+  outline: 3px solid #a9bf85;
+  outline-offset: 2px;
+}
+
+.driverSignInButton {
+  min-height: 43px;
+  border: 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.driverSignInButton:disabled,
+.driverRefresh:disabled,
+.driverBookingActions button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.driverHelpText {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #77857a;
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.driverSignOut,
+.driverRefresh {
+  padding: 7px 10px;
+  border: 1px solid #d5dfd1;
+  border-radius: 3px;
+  background: #fbfcf9;
+  color: #426a46;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.driverWelcome {
+  margin-bottom: 17px;
+  color: #4a604b;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.driverBookingList {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.customerBookingDashboard {
+  margin-top: 24px;
+  padding: 18px;
+  border: 1px solid #e5eae1;
+  background: #fbfcf9;
+}
+
+.customerBookingHeader,
+.customerBookingHeaderActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.customerBookingHeader h3 {
+  margin: 0;
+  color: #34483c;
+  font-size: 17px;
+}
+
+.customerBookingHeaderActions {
+  justify-content: flex-end;
+}
+
+.customerCancelConfirmation {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.customerCancelConfirmation p {
+  flex-basis: 100%;
+  margin: 0;
+  color: #805145;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.driverBookingCard {
+  padding: 16px;
+  border: 1px solid #e5eae1;
+  background: #fdfefb;
+}
+
+.driverBookingTopline {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  color: #77857a;
+  font-size: 9px;
+}
+
+.driverBookingStatus {
+  padding: 5px 8px;
+  border-radius: 20px;
+  background: #f0f3e8;
+  color: #60734c;
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+
+.driverBookingCard h4 {
+  margin: 13px 0 6px;
+  color: #34483c;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.driverBookingRoute,
+.driverBookingCargo,
+.driverBookingDate,
+.driverBookingExpiry {
+  margin: 0;
+  color: #617168;
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.driverBookingRoute {
+  color: #426a46;
+  font-weight: 650;
+}
+
+.driverBookingDate,
+.driverBookingExpiry {
+  color: #859188;
+  font-size: 9px;
+}
+
+.driverBookingActions {
+  justify-content: flex-start;
+  margin-top: 12px;
+}
+
+.driverBookingActions button {
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 3px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.driverAcceptButton {
+  border: 1px solid #164a3e;
+  background: #164a3e;
+  color: #fff;
+}
+
+.driverRejectButton {
+  border: 1px solid #d9e0d7;
+  background: #fff;
+  color: #805145;
+}
+
+.driverEmptyState {
+  margin: 0;
+  padding: 15px;
+  background: #f5f7f0;
+  color: #657369;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
 .cargoPreviewHeader {
   display: flex;
   align-items: center;
@@ -1204,11 +2388,52 @@ a:focus-visible {
     gap: 45px;
   }
 
+  .sampleWorkflowSteps {
+    grid-template-columns: 1fr;
+  }
+
+  .sampleWorkflowSteps article {
+    min-height: auto;
+  }
+
+  .liveMarketplaceIntro {
+    gap: 17px 45px;
+  }
+
+  .ownerAssignmentForm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ownerAssignmentForm h4,
+  .ownerAssignmentForm .liveError,
+  .ownerAssignmentForm .ownerInlineSuccess,
+  .ownerAssignmentForm button {
+    grid-column: 1 / -1;
+  }
+
+  .driverSignInForm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .driverSignInButton,
+  .driverHelpText,
+  .driverSignInForm > .liveError {
+    grid-column: 1 / -1;
+  }
+
   .cargoSearchForm {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .cargoSearchButton {
+    width: 100%;
+  }
+
+  .liveSearchForm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .liveSearchForm .cargoSearchButton {
     width: 100%;
   }
 }
@@ -1374,9 +2599,167 @@ a:focus-visible {
     gap: 18px;
   }
 
+  .liveMarketplaceSection {
+    padding-block: 48px;
+  }
+
+  .liveMarketplaceIntro {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .ownerPortalIntro {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .ownerPortalIntro .eyebrow {
+    grid-column: auto;
+  }
+
+  .ownerDashboard {
+    padding: 20px 17px;
+  }
+
+  .ownerSetupGrid,
+  .ownerTripGrid,
+  .ownerAuthForm,
+  .ownerAssignmentForm {
+    grid-template-columns: 1fr;
+  }
+
+  .ownerAuthForm .liveAuthToggle,
+  .ownerAuthForm .liveError,
+  .ownerAuthForm .ownerSubmitButton,
+  .ownerTripGridWide,
+  .ownerAssignmentForm h4,
+  .ownerAssignmentForm .liveError,
+  .ownerAssignmentForm .ownerInlineSuccess,
+  .ownerAssignmentForm button {
+    grid-column: 1;
+  }
+
+  .ownerWelcome {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .ownerWelcome label {
+    width: 100%;
+    grid-template-columns: 1fr;
+  }
+
+  .driverPortalIntro {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .driverPortalIntro .eyebrow {
+    grid-column: auto;
+  }
+
+  .driverDashboard {
+    padding: 20px 17px;
+  }
+
+  .driverSignInForm {
+    grid-template-columns: 1fr;
+  }
+
+  .driverSignInButton,
+  .driverHelpText,
+  .driverSignInForm > .liveError {
+    grid-column: 1;
+  }
+
+  .liveMarketplaceIntro .eyebrow {
+    grid-column: auto;
+  }
+
+  .liveMarketplace {
+    padding: 20px 17px;
+  }
+
+  .liveSearchForm,
+  .liveFormGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .liveSearchForm .cargoSearchButton {
+    width: 100%;
+  }
+
+  .liveTripCard {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 17px;
+  }
+
+  .liveTripAction {
+    width: 100%;
+    min-width: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .liveTripAction > span {
+    margin-right: auto;
+  }
+
+  .liveTripAction strong {
+    margin-right: 8px;
+  }
+
+  .liveBookingPanel {
+    padding: 18px 14px;
+  }
+
+  .liveAuthToggle,
+  .liveFieldWide,
+  .liveSignedIn,
+  .liveFormGrid > .liveError,
+  .liveSubmitButton,
+  .liveFormNote {
+    grid-column: 1;
+  }
+
+  .liveMarketplaceHeader {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 11px;
+  }
+
   .cargoPreviewPanel {
     margin-top: 25px;
     padding: 21px 17px;
+  }
+
+  .sampleWorkflow {
+    padding: 21px 17px;
+  }
+
+  .sampleWorkflowHeader,
+  .sampleWorkflowTrip {
+    align-items: flex-start;
+  }
+
+  .sampleWorkflowHeader {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .sampleWorkflowTrip {
+    flex-direction: column;
+  }
+
+  .sampleWorkflowFormRow,
+  .sampleWorkflowRouteRow {
+    grid-template-columns: 1fr;
+  }
+
+  .sampleWorkflowCapacity {
+    text-align: left;
   }
 
   .cargoSearchForm {

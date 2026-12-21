@@ -222,9 +222,10 @@ describe.skipIf(!integrationEnabled)("PostGIS trip API integration", () => {
           WHERE vehicle_id IN (SELECT id FROM vehicles WHERE organization_id = $1)`,
         [current.organizationId],
       );
-      await client.query(`DELETE FROM drivers WHERE id = $1`, [
-        current.driverId,
-      ]);
+      await client.query(
+        `DELETE FROM drivers WHERE user_id = ANY($1::uuid[])`,
+        [[current.ownerUserId, current.driverUserId, current.customerUserId]],
+      );
       await client.query(`DELETE FROM vehicles WHERE organization_id = $1`, [
         current.organizationId,
       ]);
@@ -263,11 +264,19 @@ describe.skipIf(!integrationEnabled)("PostGIS trip API integration", () => {
 
     expect(response.status).toBe(200);
     expect(response.body.pagination.total).toBeGreaterThan(0);
-    expect(
-      response.body.data.some(
-        (trip: { id: string }) => trip.id === current.tripId,
-      ),
-    ).toBe(true);
+    const listedTrip = response.body.data.find(
+      (trip: { id: string }) => trip.id === current.tripId,
+    ) as
+      { stops: { id: string; name: string; stopOrder: number }[] } | undefined;
+    expect(listedTrip).toBeDefined();
+    expect(listedTrip?.stops).toHaveLength(3);
+    expect(listedTrip?.stops.map((stop) => stop.id)).toEqual(current.stopIds);
+    expect(listedTrip?.stops.map((stop) => stop.name)).toEqual([
+      "Nyahururu",
+      "Nakuru",
+      "Nairobi",
+    ]);
+    expect(listedTrip?.stops.map((stop) => stop.stopOrder)).toEqual([1, 2, 3]);
   });
 
   it("allocates separate route segments independently and rejects overlapping excess", async () => {
@@ -385,6 +394,97 @@ describe.skipIf(!integrationEnabled)("PostGIS trip API integration", () => {
     ]);
   });
 
+  it("allows a truck owner to register and assign themselves as the driver", async () => {
+    const current = getFixture();
+    const driverProfile = await request(app)
+      .post("/api/v1/drivers/me")
+      .set("Authorization", `Bearer ${current.ownerToken}`)
+      .send({
+        licenceNumber: `OWNER-LIC-${crypto.randomUUID()}`,
+        licenceClass: "C",
+      });
+    expect(driverProfile.status).toBe(201);
+    const ownerDriverId = driverProfile.body.data.id as string;
+
+    const initialDrivers = await request(app)
+      .get(`/api/v1/organizations/${current.organizationId}/drivers`)
+      .set("Authorization", `Bearer ${current.ownerToken}`);
+    expect(initialDrivers.status).toBe(200);
+    expect(
+      initialDrivers.body.data.some(
+        (driver: { id: string }) => driver.id === ownerDriverId,
+      ),
+    ).toBe(true);
+
+    const assignment = await request(app)
+      .post(
+        `/api/v1/organizations/${current.organizationId}/driver-assignments`,
+      )
+      .set("Authorization", `Bearer ${current.ownerToken}`)
+      .send({ driverId: ownerDriverId, vehicleId: current.vehicleId });
+    expect(assignment.status).toBe(201);
+
+    const driversWithAssignment = await request(app)
+      .get(`/api/v1/organizations/${current.organizationId}/drivers`)
+      .set("Authorization", `Bearer ${current.ownerToken}`);
+    const ownerDriver = driversWithAssignment.body.data.find(
+      (driver: { id: string }) => driver.id === ownerDriverId,
+    ) as { assigned_vehicle_ids: string[] } | undefined;
+    expect(ownerDriver?.assigned_vehicle_ids).toContain(current.vehicleId);
+
+    const unauthorizedDriverList = await request(app)
+      .get(`/api/v1/organizations/${current.organizationId}/drivers`)
+      .set("Authorization", `Bearer ${current.customerToken}`);
+    expect(unauthorizedDriverList.status).toBe(404);
+  });
+
+  it("lets a transporter invite an existing account to onboard as a driver", async () => {
+    const current = getFixture();
+    const customer = await database.query(
+      `SELECT email FROM users WHERE id = $1`,
+      [current.customerUserId],
+    );
+    const email = customer.rows[0].email as string;
+
+    const invitation = await request(app)
+      .post(`/api/v1/organizations/${current.organizationId}/invitations`)
+      .set("Authorization", `Bearer ${current.ownerToken}`)
+      .send({ email, role: "DRIVER" });
+    expect(invitation.status).toBe(201);
+    expect(invitation.body.data.status).toBe("INVITED");
+
+    const acceptance = await request(app)
+      .post(
+        `/api/v1/organizations/${current.organizationId}/invitations/accept`,
+      )
+      .set("Authorization", `Bearer ${current.customerToken}`);
+    expect(acceptance.status).toBe(200);
+
+    const profile = await request(app)
+      .post("/api/v1/drivers/me")
+      .set("Authorization", `Bearer ${current.customerToken}`)
+      .send({
+        licenceNumber: `INVITED-LIC-${crypto.randomUUID()}`,
+        licenceClass: "C",
+      });
+    expect(profile.status).toBe(201);
+
+    const currentProfile = await request(app)
+      .get("/api/v1/drivers/me")
+      .set("Authorization", `Bearer ${current.customerToken}`);
+    expect(currentProfile.status).toBe(200);
+    expect(currentProfile.body.data.id).toBe(profile.body.data.id);
+
+    const organizationDrivers = await request(app)
+      .get(`/api/v1/organizations/${current.organizationId}/drivers`)
+      .set("Authorization", `Bearer ${current.ownerToken}`);
+    expect(
+      organizationDrivers.body.data.some(
+        (driver: { id: string }) => driver.id === profile.body.data.id,
+      ),
+    ).toBe(true);
+  });
+
   it("creates a booking request, issues a quote, and confirms held capacity", async () => {
     const current = getFixture();
     const [origin, , destination] = getThreeStops();
@@ -498,6 +598,94 @@ describe.skipIf(!integrationEnabled)("PostGIS trip API integration", () => {
       reservation_status: "CONFIRMED",
       quote_status: "ACCEPTED",
     });
+  });
+
+  it("lets the assigned driver accept or reject requests and release rejected capacity", async () => {
+    const current = getFixture();
+    const [origin, , destination] = getThreeStops();
+    const createBooking = (description: string, weightKg: number) =>
+      request(app)
+        .post(`/api/v1/trips/${current.tripId}/bookings`)
+        .set("Authorization", `Bearer ${current.customerToken}`)
+        .send({
+          pickupStopId: origin,
+          deliveryStopId: destination,
+          cargoCategoryCode: "HOUSEHOLD_GOODS",
+          description,
+          weightKg,
+        });
+
+    const acceptedRequest = await createBooking("Kitchen supplies", 1_200);
+    const rejectedRequest = await createBooking("Office chairs", 800);
+    expect(acceptedRequest.status).toBe(201);
+    expect(rejectedRequest.status).toBe(201);
+    const acceptedBookingId = acceptedRequest.body.data.id as string;
+    const rejectedBookingId = rejectedRequest.body.data.id as string;
+
+    const driverInbox = await request(app)
+      .get("/api/v1/drivers/me/bookings")
+      .set("Authorization", `Bearer ${current.driverToken}`);
+    expect(driverInbox.status).toBe(200);
+    expect(driverInbox.body.data).toHaveLength(2);
+    expect(
+      driverInbox.body.data
+        .map(
+          (booking: { cargo_description: string }) => booking.cargo_description,
+        )
+        .sort(),
+    ).toEqual(["Kitchen supplies", "Office chairs"]);
+
+    const ownerDecision = await request(app)
+      .post(`/api/v1/bookings/${acceptedBookingId}/accept`)
+      .set("Authorization", `Bearer ${current.ownerToken}`);
+    expect(ownerDecision.status).toBe(403);
+
+    const unassignedDriverToken = createAccessToken({
+      userId: current.ownerUserId,
+      roles: ["DRIVER"],
+    });
+    const unassignedDriverDecision = await request(app)
+      .post(`/api/v1/bookings/${acceptedBookingId}/accept`)
+      .set("Authorization", `Bearer ${unassignedDriverToken}`);
+    expect(unassignedDriverDecision.status).toBe(404);
+
+    const acceptResponse = await request(app)
+      .post(`/api/v1/bookings/${acceptedBookingId}/accept`)
+      .set("Authorization", `Bearer ${current.driverToken}`);
+    expect(acceptResponse.status).toBe(200);
+    expect(acceptResponse.body.data.status).toBe("CONFIRMED");
+    expect(acceptResponse.body.data.capacityReservation.status).toBe(
+      "CONFIRMED",
+    );
+
+    const rejectResponse = await request(app)
+      .post(`/api/v1/bookings/${rejectedBookingId}/reject`)
+      .set("Authorization", `Bearer ${current.driverToken}`);
+    expect(rejectResponse.status).toBe(200);
+    expect(rejectResponse.body.data.status).toBe("REJECTED");
+    expect(rejectResponse.body.data.capacityReservation.status).toBe(
+      "CANCELLED",
+    );
+
+    const persistedState = await database.query(
+      `SELECT b.status AS booking_status, cr.status AS reservation_status
+         FROM bookings b
+         JOIN capacity_reservations cr ON cr.booking_id = b.id
+        WHERE b.id = ANY($1::uuid[])
+         ORDER BY array_position($1::uuid[], b.id)`,
+      [[acceptedBookingId, rejectedBookingId]],
+    );
+    expect(
+      persistedState.rows.map(
+        (row: { booking_status: string; reservation_status: string }) => [
+          row.booking_status,
+          row.reservation_status,
+        ],
+      ),
+    ).toEqual([
+      ["CONFIRMED", "CONFIRMED"],
+      ["REJECTED", "CANCELLED"],
+    ]);
   });
 
   it("blocks trip completion until every confirmed booking is delivered", async () => {

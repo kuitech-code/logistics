@@ -308,10 +308,12 @@ async function listBookings(
   organizationId: string | null,
 ) {
   return database.query(
-    `SELECT b.id, b.trip_id, b.customer_id, b.status, b.created_at,
+    `SELECT b.id, b.trip_id, b.customer_id, customer.full_name AS customer_name,
+            b.status, b.created_at,
             b.collected_at, b.delivered_at, b.completed_at,
             b.pickup_instructions, b.delivery_instructions,
             t.origin_text, t.destination_text, t.departure_at,
+            t.status AS trip_status,
             pickup.name AS pickup_stop, delivery.name AS delivery_stop,
             cc.code AS cargo_category_code, bc.description AS cargo_description,
             bc.weight_kg, cr.status AS reservation_status,
@@ -321,6 +323,7 @@ async function listBookings(
             quote.valid_until AS quote_valid_until
        FROM bookings b
        JOIN trips t ON t.id = b.trip_id
+       JOIN users customer ON customer.id = b.customer_id
        JOIN trip_stops pickup ON pickup.id = b.pickup_stop_id
        JOIN trip_stops delivery ON delivery.id = b.delivery_stop_id
        JOIN booking_cargo bc ON bc.booking_id = b.id
@@ -340,7 +343,232 @@ async function listBookings(
   );
 }
 
+async function transitionDriverDecision(
+  request: Request,
+  response: Response,
+  next: import("express").NextFunction,
+  decision: "ACCEPT" | "REJECT",
+): Promise<void> {
+  const bookingId = getUuidParam(request, "bookingId", response);
+  if (!bookingId) return;
+
+  const client = await database.connect();
+  try {
+    await client.query("BEGIN");
+    const bookingSummary = await client.query(
+      `SELECT trip_id
+         FROM bookings
+        WHERE id = $1 AND deleted_at IS NULL`,
+      [bookingId],
+    );
+    const tripId = bookingSummary.rows[0]?.trip_id as string | undefined;
+    if (!tripId) {
+      await client.query("ROLLBACK");
+      respondError(response, 404, "BOOKING_NOT_FOUND", "Booking not found");
+      return;
+    }
+
+    const trip = await findTripForUpdate(client, tripId);
+    const booking = await findBookingContext(client, bookingId);
+    if (!trip || !booking) {
+      await client.query("ROLLBACK");
+      respondError(response, 404, "BOOKING_NOT_FOUND", "Booking not found");
+      return;
+    }
+
+    const assignedDriver = booking.driver_id
+      ? await client.query(
+          `SELECT 1
+             FROM drivers
+             JOIN driver_assignments da
+               ON da.driver_id = drivers.id
+              AND da.vehicle_id = $3
+              AND da.ended_at IS NULL
+            WHERE drivers.id = $1 AND drivers.user_id = $2`,
+          [booking.driver_id, request.auth!.userId, booking.vehicle_id],
+        )
+      : { rowCount: 0 };
+    if ((assignedDriver.rowCount ?? 0) === 0) {
+      await client.query("ROLLBACK");
+      respondError(response, 404, "BOOKING_NOT_FOUND", "Booking not found");
+      return;
+    }
+    if (trip.status !== "PUBLISHED") {
+      await client.query("ROLLBACK");
+      respondError(
+        response,
+        409,
+        "TRIP_NOT_ACCEPTING_BOOKINGS",
+        "Booking requests can only be decided before the trip starts",
+      );
+      return;
+    }
+
+    await expireBookingHold(client, booking.id);
+    const bookingStatusResult = await client.query(
+      `SELECT status FROM bookings WHERE id = $1`,
+      [booking.id],
+    );
+    const status = bookingStatusResult.rows[0]?.status as string | undefined;
+    if (status !== "PENDING" && status !== "QUOTED") {
+      await client.query("COMMIT");
+      respondError(
+        response,
+        409,
+        "BOOKING_NOT_AWAITING_DRIVER",
+        "This booking request is no longer waiting for a driver decision",
+      );
+      return;
+    }
+
+    const reservationResult = await client.query(
+      `SELECT id, status, expires_at
+         FROM capacity_reservations
+        WHERE booking_id = $1
+        FOR UPDATE`,
+      [booking.id],
+    );
+    const reservation = reservationResult.rows[0] as
+      { id: string; status: string; expires_at: Date } | undefined;
+    if (
+      !reservation ||
+      reservation.status !== "PENDING" ||
+      new Date(reservation.expires_at).getTime() <= Date.now()
+    ) {
+      await client.query(
+        `UPDATE bookings SET status = 'EXPIRED', updated_at = now()
+          WHERE id = $1 AND status IN ('PENDING', 'QUOTED')`,
+        [booking.id],
+      );
+      await client.query(
+        `UPDATE capacity_reservations
+            SET status = 'EXPIRED'
+          WHERE booking_id = $1 AND status = 'PENDING'`,
+        [booking.id],
+      );
+      await client.query(
+        `UPDATE quotes
+            SET status = 'EXPIRED'
+          WHERE booking_id = $1 AND status = 'PENDING'`,
+        [booking.id],
+      );
+      await client.query("COMMIT");
+      respondError(
+        response,
+        409,
+        "BOOKING_HOLD_EXPIRED",
+        "The booking request's capacity hold has expired",
+      );
+      return;
+    }
+
+    if (decision === "ACCEPT") {
+      const confirmedReservation = await client.query(
+        `UPDATE capacity_reservations
+            SET status = 'CONFIRMED', confirmed_at = now()
+          WHERE id = $1
+        RETURNING id, status, reserved_weight_kg, expires_at, confirmed_at`,
+        [reservation.id],
+      );
+      await client.query(
+        `UPDATE quotes
+            SET status = 'WITHDRAWN', responded_at = now()
+          WHERE booking_id = $1 AND status = 'PENDING'`,
+        [booking.id],
+      );
+      const bookingResult = await client.query(
+        `UPDATE bookings
+            SET status = 'CONFIRMED', confirmed_at = now(), updated_at = now()
+          WHERE id = $1
+        RETURNING id, trip_id, customer_id, status, confirmed_at`,
+        [booking.id],
+      );
+      await client.query("COMMIT");
+      response.status(200).json({
+        data: {
+          ...bookingResult.rows[0],
+          capacityReservation: confirmedReservation.rows[0],
+        },
+      });
+      return;
+    }
+
+    const cancelledReservation = await client.query(
+      `UPDATE capacity_reservations
+          SET status = 'CANCELLED', cancelled_at = now()
+        WHERE id = $1
+      RETURNING id, status, reserved_weight_kg, cancelled_at`,
+      [reservation.id],
+    );
+    await client.query(
+      `UPDATE quotes
+          SET status = 'REJECTED', responded_at = now()
+        WHERE booking_id = $1 AND status = 'PENDING'`,
+      [booking.id],
+    );
+    const bookingResult = await client.query(
+      `UPDATE bookings
+          SET status = 'REJECTED', updated_at = now()
+        WHERE id = $1
+      RETURNING id, trip_id, customer_id, status, updated_at`,
+      [booking.id],
+    );
+    await client.query("COMMIT");
+    response.status(200).json({
+      data: {
+        ...bookingResult.rows[0],
+        capacityReservation: cancelledReservation.rows[0],
+      },
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    next(error);
+  } finally {
+    client.release();
+  }
+}
+
 bookingRouter.use(requireAuthentication);
+
+bookingRouter.get(
+  "/drivers/me/bookings",
+  requireRoles("DRIVER"),
+  async (request, response, next) => {
+    try {
+      const result = await database.query(
+        `SELECT b.id, b.trip_id, b.customer_id, customer.full_name AS customer_name,
+                b.status, b.created_at, b.pickup_instructions, b.delivery_instructions,
+                t.origin_text, t.destination_text, t.departure_at,
+                t.status AS trip_status,
+                pickup.name AS pickup_stop, delivery.name AS delivery_stop,
+                cc.code AS cargo_category_code, bc.description AS cargo_description,
+                bc.weight_kg, cr.status AS reservation_status,
+                cr.expires_at AS reservation_expires_at
+           FROM drivers d
+           JOIN trips t ON t.driver_id = d.id AND t.deleted_at IS NULL
+           JOIN driver_assignments da
+             ON da.driver_id = d.id
+            AND da.vehicle_id = t.vehicle_id
+            AND da.ended_at IS NULL
+           JOIN bookings b ON b.trip_id = t.id AND b.deleted_at IS NULL
+           JOIN users customer ON customer.id = b.customer_id
+           JOIN trip_stops pickup ON pickup.id = b.pickup_stop_id
+           JOIN trip_stops delivery ON delivery.id = b.delivery_stop_id
+           JOIN booking_cargo bc ON bc.booking_id = b.id
+           JOIN cargo_categories cc ON cc.id = bc.category_id
+           LEFT JOIN capacity_reservations cr ON cr.booking_id = b.id
+          WHERE d.user_id = $1
+            AND b.status NOT IN ('COMPLETED', 'REJECTED', 'CANCELLED', 'EXPIRED')
+          ORDER BY CASE WHEN b.status IN ('PENDING', 'QUOTED') THEN 0 ELSE 1 END,
+                   t.departure_at, b.created_at`,
+        [request.auth!.userId],
+      );
+      response.status(200).json({ data: result.rows });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
 
 bookingRouter.post(
   "/trips/:tripId/bookings",
@@ -547,6 +775,22 @@ bookingRouter.post(
     } finally {
       client.release();
     }
+  },
+);
+
+bookingRouter.post(
+  "/bookings/:bookingId/accept",
+  requireRoles("DRIVER"),
+  async (request, response, next) => {
+    await transitionDriverDecision(request, response, next, "ACCEPT");
+  },
+);
+
+bookingRouter.post(
+  "/bookings/:bookingId/reject",
+  requireRoles("DRIVER"),
+  async (request, response, next) => {
+    await transitionDriverDecision(request, response, next, "REJECT");
   },
 );
 

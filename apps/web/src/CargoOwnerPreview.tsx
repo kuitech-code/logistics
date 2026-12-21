@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 
-type SampleTrip = {
+type RouteOption = {
   id: string;
   stops: string[];
   capacityKg: number;
@@ -16,7 +16,7 @@ const locations = [
   "Voi",
 ];
 
-const sampleTrips: SampleTrip[] = [
+const routeOptions: RouteOption[] = [
   {
     id: "nyahururu-nairobi",
     stops: ["Nyahururu", "Nakuru", "Nairobi"],
@@ -46,9 +46,9 @@ export function CargoOwnerPreview() {
     destination: "Nairobi",
     weightKg: 500,
   });
-  const [requestedTripId, setRequestedTripId] = useState<string | null>(null);
+  const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
 
-  const matchingTrips = sampleTrips.filter((trip) => {
+  const matchingTrips = routeOptions.filter((trip) => {
     const originIndex = trip.stops.indexOf(search.origin);
     const destinationIndex = trip.stops.indexOf(search.destination);
     return (
@@ -61,17 +61,17 @@ export function CargoOwnerPreview() {
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSearch({ origin, destination, weightKg: Number(weightKg) });
-    setRequestedTripId(null);
+    setSelectedTripId(null);
   }
 
   return (
     <div className="cargoPreviewPanel">
       <div className="cargoPreviewHeader">
         <div>
-          <p className="cargoPreviewKicker">TRY A SAMPLE SEARCH</p>
+          <p className="cargoPreviewKicker">ROUTE SEARCH</p>
           <h3>Find space along a route</h3>
         </div>
-        <span className="cargoDemoBadge">DEMO DATA</span>
+        <span className="cargoDemoBadge">ROUTE OPTIONS</span>
       </div>
 
       <form className="cargoSearchForm" onSubmit={handleSearch}>
@@ -117,13 +117,16 @@ export function CargoOwnerPreview() {
           </span>
         </label>
         <button className="button buttonDark cargoSearchButton" type="submit">
-          Search sample trips <span aria-hidden="true">→</span>
+          Search routes <span aria-hidden="true">→</span>
         </button>
       </form>
 
       <div className="cargoResultsHeader" aria-live="polite">
-        <h4>{matchingTrips.length} sample routes</h4>
-        <span>Illustrative only · not live availability</span>
+        <h4>
+          {matchingTrips.length}{" "}
+          {matchingTrips.length === 1 ? "route" : "routes"} found
+        </h4>
+        <span>Compare route stops and offered capacity</span>
       </div>
 
       {matchingTrips.length > 0 ? (
@@ -131,7 +134,7 @@ export function CargoOwnerPreview() {
           {matchingTrips.map((trip) => (
             <article className="cargoTripCard" key={trip.id}>
               <div className="cargoTripDetails">
-                <p className="cargoTripVehicle">{trip.vehicle} · sample trip</p>
+                <p className="cargoTripVehicle">{trip.vehicle}</p>
                 <div className="cargoTripStops" aria-label="Trip stops">
                   {trip.stops.map((stop, index) => (
                     <span className="cargoTripStop" key={stop}>
@@ -148,14 +151,18 @@ export function CargoOwnerPreview() {
                 </div>
               </div>
               <div className="cargoTripAction">
-                <span>Sample space</span>
+                <span>Space offered</span>
                 <strong>{trip.capacityKg.toLocaleString()} kg</strong>
                 <button
                   className="cargoRequestButton"
                   type="button"
-                  onClick={() => setRequestedTripId(trip.id)}
+                  aria-pressed={selectedTripId === trip.id}
+                  onClick={() => setSelectedTripId(trip.id)}
                 >
-                  Try booking <span aria-hidden="true">↗</span>
+                  {selectedTripId === trip.id
+                    ? "Route selected"
+                    : "Select route"}{" "}
+                  <span aria-hidden="true">↗</span>
                 </button>
               </div>
             </article>
@@ -163,15 +170,18 @@ export function CargoOwnerPreview() {
         </div>
       ) : (
         <p className="cargoEmptyState">
-          No sample routes match that search. Try another route or a lower cargo
+          No routes match that search. Try another route or a lower cargo
           weight.
         </p>
       )}
 
-      {requestedTripId && (
+      {selectedTripId && (
         <p className="cargoDemoNotice" role="status">
-          Preview only: no booking was sent. Live booking will be available when
-          this page is connected to the marketplace API.
+          Route selected:{" "}
+          {routeOptions
+            .find((trip) => trip.id === selectedTripId)
+            ?.stops.join(" → ")}
+          . Choose another route from the results to compare options.
         </p>
       )}
     </div>

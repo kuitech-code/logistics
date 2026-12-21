@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createTripSchema } from "./trip.routes.js";
+import { createTripSchema, tripSearchSchema } from "./trip.routes.js";
 
 const validTrip = {
   vehicleId: "c1b6c475-bd98-40cc-9dad-4d8c1ad4ff81",
@@ -51,5 +51,28 @@ describe("trip creation validation", () => {
     };
 
     expect(createTripSchema.safeParse(invalidTrip).success).toBe(false);
+  });
+});
+
+describe("trip search validation", () => {
+  it("accepts route, departure window, and minimum offered capacity filters", () => {
+    expect(
+      tripSearchSchema.safeParse({
+        origin: "Nairobi",
+        departureFrom: "2027-01-02T00:00:00+03:00",
+        departureTo: "2027-01-02T23:59:59+03:00",
+        minCapacityKg: "2500",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects invalid date order and non-positive capacity filters", () => {
+    expect(
+      tripSearchSchema.safeParse({
+        departureFrom: "2027-01-03T00:00:00+03:00",
+        departureTo: "2027-01-02T23:59:59+03:00",
+        minCapacityKg: "0",
+      }).success,
+    ).toBe(false);
   });
 });

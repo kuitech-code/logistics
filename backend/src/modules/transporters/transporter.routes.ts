@@ -377,6 +377,56 @@ transporterRouter.get(
   },
 );
 
+transporterRouter.get(
+  "/organizations/:organizationId/drivers",
+  async (request, response, next) => {
+    try {
+      const allowed = await hasOrganizationRole(
+        request.params.organizationId!,
+        request.auth!.userId,
+        ["TRANSPORT_COMPANY_OWNER", "DISPATCHER"],
+      );
+      if (!allowed) {
+        response.status(404).json({
+          error: {
+            code: "ORGANIZATION_NOT_FOUND",
+            message: "Organization not found",
+          },
+        });
+        return;
+      }
+
+      const result = await database.query(
+        `SELECT DISTINCT d.id, d.user_id, u.full_name,
+                d.licence_number, d.licence_class, d.licence_expires_at,
+                d.verification_status,
+                COALESCE(
+                  array_remove(array_agg(DISTINCT da.vehicle_id), NULL::uuid),
+                  ARRAY[]::uuid[]
+                ) AS assigned_vehicle_ids
+           FROM organization_members om
+           JOIN drivers d ON d.user_id = om.user_id
+           JOIN users u ON u.id = d.user_id
+           LEFT JOIN organization_member_roles omr
+             ON omr.organization_id = om.organization_id
+            AND omr.user_id = om.user_id
+           LEFT JOIN roles r ON r.id = omr.role_id
+           LEFT JOIN driver_assignments da
+             ON da.driver_id = d.id AND da.ended_at IS NULL
+          WHERE om.organization_id = $1
+            AND om.status = 'ACTIVE'
+            AND (r.name = 'DRIVER' OR d.user_id = $2)
+          GROUP BY d.id, u.full_name
+          ORDER BY u.full_name, d.id`,
+        [request.params.organizationId, request.auth!.userId],
+      );
+      response.status(200).json({ data: result.rows });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
 transporterRouter.post("/drivers/me", async (request, response, next) => {
   const parsed = createDriverSchema.safeParse(request.body);
   if (!parsed.success) {
@@ -422,6 +472,21 @@ transporterRouter.post("/drivers/me", async (request, response, next) => {
   }
 });
 
+transporterRouter.get("/drivers/me", async (request, response, next) => {
+  try {
+    const result = await database.query(
+      `SELECT id, licence_number, licence_class, licence_expires_at,
+                verification_status
+           FROM drivers
+          WHERE user_id = $1`,
+      [request.auth!.userId],
+    );
+    response.status(200).json({ data: result.rows[0] ?? null });
+  } catch (error) {
+    next(error);
+  }
+});
+
 transporterRouter.post(
   "/organizations/:organizationId/driver-assignments",
   async (request, response, next) => {
@@ -449,26 +514,28 @@ transporterRouter.post(
 
       const result = await database.query(
         `INSERT INTO driver_assignments (driver_id, vehicle_id)
-         SELECT d.id, v.id
+         SELECT DISTINCT d.id, v.id
            FROM drivers d
            JOIN organization_members om
              ON om.user_id = d.user_id
             AND om.organization_id = $1
             AND om.status = 'ACTIVE'
-           JOIN organization_member_roles omr
+           LEFT JOIN organization_member_roles omr
              ON omr.organization_id = om.organization_id
             AND omr.user_id = om.user_id
-           JOIN roles r ON r.id = omr.role_id AND r.name = 'DRIVER'
+           LEFT JOIN roles r ON r.id = omr.role_id
            JOIN vehicles v
              ON v.id = $3
             AND v.organization_id = $1
             AND v.deleted_at IS NULL
           WHERE d.id = $2
+            AND (r.name = 'DRIVER' OR d.user_id = $4)
          RETURNING id, driver_id, vehicle_id, assigned_at`,
         [
           request.params.organizationId,
           parsed.data.driverId,
           parsed.data.vehicleId,
+          request.auth!.userId,
         ],
       );
       if (result.rowCount === 0) {

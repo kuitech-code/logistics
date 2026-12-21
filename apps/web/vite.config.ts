@@ -1,10 +1,24 @@
-import { defineConfig } from "vite";
+import { fileURLToPath } from "node:url";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 
-export default defineConfig({
-  plugins: [react()],
-  base: "/logistics/",
-  server: {
-    port: 5173,
-  },
+const envDirectory = fileURLToPath(new URL("../../", import.meta.url));
+
+export default defineConfig(({ mode }) => {
+  const environment = loadEnv(mode, envDirectory, "VITE_");
+
+  return {
+    plugins: [react()],
+    base: "/logistics/",
+    envDir: envDirectory,
+    server: {
+      port: 5173,
+      proxy: {
+        "/api": {
+          target: environment.VITE_API_URL || "http://localhost:4000",
+          changeOrigin: true,
+        },
+      },
+    },
+  };
 });

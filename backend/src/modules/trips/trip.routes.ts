@@ -119,12 +119,13 @@ const paginationSchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
 
-const tripSearchSchema = z
+export const tripSearchSchema = z
   .object({
     origin: z.string().trim().min(1).max(160).optional(),
     destination: z.string().trim().min(1).max(160).optional(),
     departureFrom: z.iso.datetime({ offset: true }).optional(),
     departureTo: z.iso.datetime({ offset: true }).optional(),
+    minCapacityKg: z.coerce.number().int().positive().max(100_000).optional(),
     page: z.coerce.number().int().min(1).default(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(20),
   })
@@ -196,8 +197,15 @@ tripRouter.get("/trips", async (request, response, next) => {
     return;
   }
 
-  const { origin, destination, departureFrom, departureTo, page, pageSize } =
-    parsed.data;
+  const {
+    origin,
+    destination,
+    departureFrom,
+    departureTo,
+    minCapacityKg,
+    page,
+    pageSize,
+  } = parsed.data;
   try {
     const result = await database.query(
       `SELECT t.id, t.origin_text AS origin, t.destination_text AS destination,
@@ -207,6 +215,21 @@ tripRouter.get("/trips", async (request, response, next) => {
               v.verification_status AS vehicle_verification_status,
               COALESCE(o.name, transporter.full_name) AS transporter_name,
               o.verification_status AS organization_verification_status,
+              COALESCE(
+                (
+                  SELECT json_agg(
+                    json_build_object(
+                      'id', stop.id,
+                      'name', stop.name,
+                      'stopOrder', stop.stop_order
+                    )
+                    ORDER BY stop.stop_order
+                  )
+                    FROM trip_stops stop
+                   WHERE stop.trip_id = t.id
+                ),
+                '[]'::json
+              ) AS stops,
               count(*) OVER()::integer AS total_count
          FROM trips t
          JOIN vehicles v ON v.id = t.vehicle_id
@@ -225,13 +248,15 @@ tripRouter.get("/trips", async (request, response, next) => {
           AND ($2::text IS NULL OR t.destination_text ILIKE '%' || $2 || '%')
           AND ($3::timestamptz IS NULL OR t.departure_at >= $3)
           AND ($4::timestamptz IS NULL OR t.departure_at <= $4)
+          AND ($5::integer IS NULL OR t.available_capacity_kg >= $5)
         ORDER BY t.departure_at ASC, t.id ASC
-        LIMIT $5 OFFSET $6`,
+        LIMIT $6 OFFSET $7`,
       [
         origin ?? null,
         destination ?? null,
         departureFrom ?? null,
         departureTo ?? null,
+        minCapacityKg ?? null,
         pageSize,
         (page - 1) * pageSize,
       ],
