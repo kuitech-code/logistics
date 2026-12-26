@@ -4,6 +4,9 @@ import { DriverBookingDashboard } from "./DriverBookingDashboard";
 import { LiveTripMarketplace } from "./LiveTripMarketplace";
 import { OwnerTripDashboard } from "./OwnerTripDashboard";
 import { SampleWorkflowDemo } from "./SampleWorkflowDemo";
+import { PublicTripMarketplace } from "./PublicTripMarketplace";
+import { TransporterDashboardPreview } from "./TransporterDashboardPreview";
+import { CargoOwnerDashboardPreview } from "./CargoOwnerDashboardPreview";
 
 const steps = [
   {
@@ -45,14 +48,17 @@ export default function App() {
           </span>
           <span>Logistics</span>
         </a>
+
         <nav className="navigation" aria-label="Main navigation">
-          <a href="#how-it-works">How it works</a>
-          <a href="#transporters">For transporters</a>
-          <a href="#cargo-owners">For cargo owners</a>
-          {import.meta.env.DEV && <a href="#local-marketplace">Marketplace</a>}
+          <a href="#top">Home</a>
+          <a href="#cargo-owners">Explore trips</a>
+          <a href="#how-it-works">The journey</a>
+          <a href="#about">About us</a>
+          <a href="#contact">Contact</a>
         </nav>
-        <a className="navAction" href="#preview">
-          Platform overview <span aria-hidden="true">↗</span>
+
+        <a className="navAction" href="#transporters">
+          Join the network <span aria-hidden="true">↗</span>
         </a>
       </header>
 
@@ -91,70 +97,56 @@ export default function App() {
             </div>
           </div>
 
-          <div
-            className="heroVisual"
-            aria-label="Transport route from Nyahururu through Nakuru to Nairobi"
-          >
-            <div className="visualTopline">
-              <span className="liveIndicator">
-                <span aria-hidden="true" />
-                THE OPPORTUNITY
-              </span>
-              <span className="visualCode">KE / 001</span>
+          <div className="heroVisual heroPhotoVisual">
+            <img
+              className="heroTruckImage"
+              src="/logistics/truck-highway.jpg"
+              alt="Cargo truck travelling along a highway"
+            />
+
+            <div className="heroImageOverlay" />
+
+            <div className="heroPhotoTopline">
+              <span>THE JOURNEY MATTERS</span>
+              <span>KE / 001</span>
             </div>
-            <div className="routeCard">
-              <div className="routeHeading">
-                <span className="routeLabel">A JOURNEY CAN DO MORE</span>
-                <span className="routeArrow" aria-hidden="true">
-                  ↗
-                </span>
+
+            <div className="heroPhotoCaption">
+              <span className="heroPhotoEyebrow">MORE THAN A JOURNEY</span>
+              <h2>There's room for more.</h2>
+              <p>Connecting available capacity with cargo that needs to move.</p>
+            </div>
+
+            <div className="floatingRouteCard">
+              <div className="floatingRouteHeader">
+                <span>ROUTE OPPORTUNITY</span>
+                <span className="routeAvailable">DEMO ROUTE</span>
               </div>
-              <div className="routeMap" aria-hidden="true">
-                <div className="routeTrack">
-                  <span className="trackLine" />
-                  <span className="trackNode nodeStart" />
-                  <span className="trackNode nodeMiddle" />
-                  <span className="trackNode nodeEnd" />
-                </div>
-                <span className="mapLabel mapLabelTop">NAKURU</span>
-                <span className="mapLabel mapLabelBottom">
-                  RIFT VALLEY → CENTRAL
-                </span>
-              </div>
-              <div className="routeStops">
-                <div className="routeStop">
-                  <span className="stopDot startDot" />
-                  <span className="stopName">Nyahururu</span>
-                  <span className="stopType">ORIGIN</span>
-                </div>
-                <div className="routeStop">
-                  <span className="stopDot middleDot" />
-                  <span className="stopName">Nakuru</span>
-                  <span className="stopType">ON THE WAY</span>
-                </div>
-                <div className="routeStop">
-                  <span className="stopDot endDot" />
-                  <span className="stopName">Nairobi</span>
-                  <span className="stopType">DESTINATION</span>
-                </div>
-              </div>
-              <div className="routeFooter">
+
+              <div className="floatingRouteStops">
                 <div>
-                  <span className="routeFooterLabel">ONE TRIP</span>
-                  <strong>More ways to carry</strong>
+                  <span className="floatingStopDot" />
+                  <strong>Nyahururu</strong>
+                  <small>ORIGIN</small>
                 </div>
-                <span className="routeFooterIcon" aria-hidden="true">
-                  ↗
-                </span>
+
+                <div>
+                  <span className="floatingStopDot middle" />
+                  <strong>Nakuru</strong>
+                  <small>ON THE WAY</small>
+                </div>
+
+                <div>
+                  <span className="floatingStopDot end" />
+                  <strong>Nairobi</strong>
+                  <small>DESTINATION</small>
+                </div>
               </div>
-            </div>
-            <p className="illustrationNote">
-              Turn every trip into an opportunity.
-            </p>
-            <div className="visualAccent" aria-hidden="true">
-              <span>SPACE</span>
-              <span>IN</span>
-              <span>MOTION</span>
+
+              <div className="floatingRouteFooter">
+                One journey. More opportunities.
+                <span>↗</span>
+              </div>
             </div>
           </div>
         </section>
@@ -194,6 +186,8 @@ export default function App() {
             <DriverBookingDashboard />
           </section>
         )}
+
+        <PublicTripMarketplace />
 
         <section className="audienceBand" aria-label="Who the platform serves">
           <div className="pageWidth audienceInner">
@@ -276,7 +270,7 @@ export default function App() {
             </a>
           </div>
         </section>
-
+        <TransporterDashboardPreview />
         <section
           className="cargoSection pageWidth"
           id="cargo-owners"
@@ -299,7 +293,7 @@ export default function App() {
           <CargoOwnerPreview />
           <SampleWorkflowDemo />
         </section>
-
+         <CargoOwnerDashboardPreview />
         <section className="previewSection pageWidth" id="preview">
           <div className="previewPanel">
             <div className="previewMark" aria-hidden="true">
@@ -316,6 +310,51 @@ export default function App() {
             <div className="previewStatus">
               <span className="statusDot" />
               BUILT FOR KENYAN ROUTES
+            </div>
+          </div>
+        </section>
+                <section className="aboutSection pageWidth" id="about">
+          <div className="aboutContent">
+            <p className="eyebrow">ABOUT THE PLATFORM</p>
+            <h2>
+              Logistics should connect opportunity, not create more obstacles.
+            </h2>
+            <p>
+              We are building a platform designed to bring cargo owners and
+              transport providers closer together. By making available
+              transport capacity easier to discover, we want to help businesses
+              move goods more efficiently and help transporters make better use
+              of the journeys they already take.
+            </p>
+            <p>
+              Our starting point is Kenya, with a vision to connect more routes
+              and opportunities across East Africa.
+            </p>
+          </div>
+          <div className="aboutHighlight">
+            <span className="aboutHighlightNumber">01</span>
+            <h3>One connected network.</h3>
+            <p>
+              Better visibility of trips, available space, cargo requests and
+              the journey from collection to delivery.
+            </p>
+          </div>
+        </section>
+        <section className="contactSection" id="contact">
+          <div className="pageWidth contactInner">
+            <p className="eyebrow">BE PART OF THE JOURNEY</p>
+            <h2>Every better journey starts with a connection.</h2>
+            <p>
+              Whether you move goods or need goods moved, there is a place for
+              you in the network we are building.
+            </p>
+            <div className="contactActions">
+              <a className="button buttonDark" href="#transporters">
+                I provide transport <span aria-hidden="true">↗</span>
+              </a>
+              <a className="button buttonOutline" href="#cargo-owners">
+                I have cargo to move <span aria-hidden="true">↗</span>
+              </a>
             </div>
           </div>
         </section>
