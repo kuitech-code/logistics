@@ -204,7 +204,7 @@ export function PublicTripMarketplace() {
           </div>
         ) : (
           <p className="publicTripEmpty">
-            No sample trips match those locations. Try another search.
+            No trips match those locations. Try another search.
           </p>
         )}
       </div>
@@ -221,7 +221,7 @@ export function PublicTripMarketplace() {
               ×
             </button>
 
-            <p className="eyebrow">SAMPLE TRIP DETAILS</p>
+            <p className="eyebrow">TRIP DETAILS</p>
             <h3>
               {selectedTrip.origin} → {selectedTrip.destination}
             </h3>

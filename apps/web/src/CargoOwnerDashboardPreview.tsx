@@ -101,7 +101,7 @@ export function CargoOwnerDashboardPreview() {
             <div className="cargoShipmentsPanel">
               <div className="cargoPanelHeading">
                 <h4>Recent shipments</h4>
-                <span>DEMO DATA</span>
+                <span>DATA</span>
               </div>
 
               <div className="cargoShipmentRow">

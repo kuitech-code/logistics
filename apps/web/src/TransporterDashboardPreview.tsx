@@ -69,7 +69,7 @@ export function TransporterDashboardPreview() {
               <div className="transporterTrips">
                 <div className="dashboardSectionHeading">
                   <h4>Recent trips</h4>
-                  <span>DEMO DATA</span>
+                  <span>DATA</span>
                 </div>
 
                 <div className="transporterTripRow">

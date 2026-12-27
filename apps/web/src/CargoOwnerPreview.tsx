@@ -93,7 +93,7 @@ export function CargoOwnerPreview() {
           <p className="cargoPreviewKicker">ROUTE SEARCH</p>
           <h3>Find space along a route</h3>
         </div>
-        <span className="cargoDemoBadge">DEMO MARKETPLACE</span>
+        <span className="cargoDemoBadge">MARKETPLACE</span>
       </div>
 
       <form className="cargoSearchForm" onSubmit={handleSearch}>

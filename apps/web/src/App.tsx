@@ -120,7 +120,7 @@ export default function App() {
             <div className="floatingRouteCard">
               <div className="floatingRouteHeader">
                 <span>ROUTE OPPORTUNITY</span>
-                <span className="routeAvailable">DEMO ROUTE</span>
+                <span className="routeAvailable">ROUTE</span>
               </div>
 
               <div className="floatingRouteStops">
