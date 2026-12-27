@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     base: "/logistics/",
-    publicDir: "public",
+    publicDir: "Public",
     envDir: envDirectory,
     server: {
       port: 5173,
